@@ -7,7 +7,7 @@ import { put, seedDefaults } from '../db/repo';
 import { saveShared } from '../settings/store';
 import { formatMoney } from '../domain/money';
 import { novemberEntries, novemberPayments } from '../domain/__fixtures__/november';
-import type { Entry, Payment } from '../domain/types';
+import type { Category, Entry, Payment } from '../domain/types';
 import { Reports } from './Reports';
 
 vi.mock('../domain/clock', () => ({ todayISO: () => '2026-11-25' }));
@@ -121,4 +121,21 @@ test('excl view with most amounts lacking HT shows the banner (I4)', async () =>
   await put<Entry>('entries', { id: 'a', kind: 'income', date: '2026-11-10', amountIncl: 1000, categoryId: 'c', method: 'card', createdBy: '' } as any);
   render(<Reports />);
   expect(await screen.findByText('Most amounts here include tax — add HT amounts under More to see a true HT profit')).toBeTruthy();
+});
+
+test('evolution: till total by default, then one delivery app, then a spending category', async () => {
+  const cid = 'cashup:2026-11-20';
+  const gen = { updatedAt: 1, deviceId: 'd1', deleted: false, createdBy: 'u1', date: '2026-11-20', kind: 'income', status: 'paid', cashupId: cid, categoryId: 'inc-dine' } as const;
+  await put<Entry>('entries', { ...gen, id: `${cid}:cash`, amountIncl: 59300, method: 'cash' });
+  await put<Entry>('entries', { ...gen, id: `${cid}:card`, amountIncl: 25000, method: 'card' });
+  await put<Entry>('entries', { ...gen, id: `${cid}:delivery:Uber Eats`, amountIncl: 2500, method: 'transfer', note: 'Uber Eats' });
+  await put<Category>('categories', { id: 'cat-food', name: 'Marchandise', kind: 'expense', archived: false, updatedAt: 1, deviceId: 'd1', deleted: false });
+  render(<Reports />);
+  await waitFor(() => expect(norm(screen.getByTestId('trend-total').textContent)).toBe(fmt(84300)));
+  const pick = screen.getByLabelText('Show');
+  await waitFor(() => expect(screen.getByRole('option', { name: 'Uber Eats' })).toBeTruthy());
+  fireEvent.change(pick, { target: { value: 'app:Uber Eats' } });
+  expect(norm(screen.getByTestId('trend-total').textContent)).toBe(fmt(2500));
+  fireEvent.change(pick, { target: { value: 'cat:cat-food' } });
+  expect(norm(screen.getByTestId('trend-total').textContent)).toBe(fmt(450000));
 });

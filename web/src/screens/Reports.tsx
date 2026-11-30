@@ -7,6 +7,8 @@ import { todayISO } from '../domain/clock';
 import { byCategory, bySupplier, cashOut, mostlyFallback, series, summarize } from '../domain/totals';
 import type { Category, Entry, ISODate, Payment, Supplier } from '../domain/types';
 import { listLive } from '../db/repo';
+import { cashupRole, isTillEntry } from '../domain/cashup';
+import { Segmented } from '../ui/Segmented';
 import { t, useLanguage } from '../i18n';
 import { exportExcel, exportFilename } from '../export/workbook';
 import { shareOrDownload } from '../export/share';
@@ -14,6 +16,7 @@ import { saveExportToDrive } from '../export/drive';
 import { currentEmail } from '../sync/auth';
 import { isAdoptPending, useSyncStatus } from '../sync/sync';
 
+type TrendBucket = 'day' | 'week' | 'month';
 type Preset = '3M' | '6M' | '1Y' | 'custom';
 const PRESETS: Preset[] = ['3M', '6M', '1Y', 'custom'];
 const MONTHS: Record<'3M' | '6M' | '1Y', number> = { '3M': 3, '6M': 6, '1Y': 12 };
@@ -40,6 +43,8 @@ export function Reports() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [pick, setPick] = useState('till');
+  const [bucket, setBucket] = useState<TrendBucket>('week');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const { revision } = useSyncStatus();
@@ -78,6 +83,25 @@ export function Reports() {
     if (sum.out - shown > 0) top.push({ key: ' other', label: t('reports.other'), cents: sum.out - shown });
     return top;
   }, [entries, suppliers, range.from, range.to, view, sum.out, lang]);
+
+  // Evolution of one thing over the range: the till, one delivery app, or one category.
+  const apps = useMemo(() => [...new Set(entries.map(cashupRole).filter((r) => r.startsWith('delivery:')).map((r) => r.slice(9)))].sort(), [entries]);
+  const trendCat = pick.startsWith('cat:') ? categories.find((c) => c.id === pick.slice(4)) : undefined;
+  const trend = useMemo(() => {
+    if (!valid) return [];
+    const match = pick === 'till' ? isTillEntry
+      : pick.startsWith('app:') ? (e: Entry) => cashupRole(e) === `delivery:${pick.slice(4)}`
+      : (e: Entry) => e.categoryId === pick.slice(4);
+    return series(entries.filter(match), range.from, range.to, bucket, view).map((d) => ({ ...d, profit: d.in + d.out }));
+  }, [entries, pick, bucket, view, range.from, range.to, valid]);
+  const trendTotal = trend.reduce((s, d) => s + d.profit, 0);
+  const trendLabel = (l: string) => {
+    const [y, m, d = 1] = l.split('-').map(Number);
+    return new Intl.DateTimeFormat(lang, { timeZone: 'UTC', month: 'short', ...(l.length > 7 ? { day: 'numeric' } : {}) }).format(new Date(Date.UTC(y, m - 1, d)));
+  };
+  // Average over the days/weeks/months that had any money, so closed days don't drag it down.
+  const trendActive = trend.filter((d) => d.profit !== 0).length;
+  const usedCats = (kind: Category['kind']) => categories.filter((c) => c.kind === kind && (!c.archived || entries.some((e) => e.categoryId === c.id)));
 
   const monthFmt = (iso: string, opts: Intl.DateTimeFormatOptions) => {
     const [y, m] = iso.split('-').map(Number);
@@ -146,6 +170,43 @@ export function Reports() {
         ) : sum.fallbackCount > 0 && (
           <div style={{ fontSize: 12, color: 'var(--label)' }}>
             {sum.fallbackCount === 1 ? t('home.fallbackNoteOne') : t('home.fallbackNote', { n: sum.fallbackCount })}
+          </div>
+        )}
+      </Glass>
+
+      <Glass as="section" aria-label={t('reports.trend')} style={{ borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <h2 style={{ margin: 0, fontSize: 13, fontWeight: 500, color: 'var(--label)' }}>{t('reports.trend')}</h2>
+          <select className="field" aria-label={t('reports.trendWhat')} value={pick} onChange={(e) => setPick(e.target.value)}
+            style={{ ...field, flex: 1, maxWidth: 220 }}>
+            <optgroup label={t('cashup.title')}>
+              <option value="till">{t('cashup.till')}</option>
+              {apps.map((a) => <option key={a} value={`app:${a}`}>{a}</option>)}
+            </optgroup>
+            <optgroup label={t('reports.trendIn')}>
+              {usedCats('income').map((c) => <option key={c.id} value={`cat:${c.id}`}>{c.name}</option>)}
+            </optgroup>
+            <optgroup label={t('reports.trendOut')}>
+              {usedCats('expense').map((c) => <option key={c.id} value={`cat:${c.id}`}>{c.name}</option>)}
+            </optgroup>
+          </select>
+        </div>
+        <Segmented label={t('reports.trendStep')} value={bucket} onChange={setBucket} small
+          options={[{ value: 'day', label: t('home.day') }, { value: 'week', label: t('home.week') }, { value: 'month', label: t('home.month') }]} />
+        <div style={{ display: 'flex', gap: 24 }}>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{t('reports.trendTotal')}</span>
+            <span data-testid="trend-total" style={{ fontSize: 22, fontWeight: 500 }}>{fmt(trendTotal)}</span>
+          </span>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{t('reports.trendAverage')}</span>
+            <span style={{ fontSize: 22, fontWeight: 500, color: 'var(--label)' }}>{fmt(trendActive ? Math.round(trendTotal / trendActive) : 0)}</span>
+          </span>
+        </div>
+        <ProfitBars data={trend} color={trendCat?.kind === 'expense' ? OUT : IN} />
+        {trend.length > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--muted)' }}>
+            <span>{trendLabel(trend[0].label)}</span><span>{trendLabel(trend[trend.length - 1].label)}</span>
           </div>
         )}
       </Glass>

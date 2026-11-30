@@ -60,3 +60,30 @@ export function cashupEntries(c: CashUp, cats: Category[]): EntryDraft[] {
   }
   return out;
 }
+
+/** What a generated entry stands for in its cash-up: 'cash', 'card', 'tickets', 'delivery:<app>', 'spent:<line>'; '' for hand-entered. */
+export const cashupRole = (e: Entry): string => (e.cashupId ? e.id.slice(e.cashupId.length + 1) : '');
+
+/** The till part of a cash-up (cash + card + tickets): the day's "Caisse total". */
+export const isTillEntry = (e: Entry): boolean => e.kind === 'income' && ['cash', 'card', 'tickets'].includes(cashupRole(e));
+
+/**
+ * For lists only: each cash-up's till entries become one row titled `tillLabel` (summed),
+ * and delivery entries are titled by their app. The stored entries are untouched.
+ */
+export function groupCashupRows(entries: Entry[], tillLabel: string): Entry[] {
+  const out: Entry[] = [];
+  const till = new Map<string, Entry>();
+  for (const e of entries) {
+    if (isTillEntry(e)) {
+      const row = till.get(e.cashupId!);
+      if (row) { row.amountIncl += e.amountIncl; row.updatedAt = Math.max(row.updatedAt, e.updatedAt); continue; }
+      const first: Entry = { ...e, id: `${e.cashupId}:till`, channel: tillLabel, amountExcl: undefined, note: undefined };
+      till.set(e.cashupId!, first);
+      out.push(first);
+    } else if (cashupRole(e).startsWith('delivery:')) {
+      out.push({ ...e, channel: e.note || e.channel, note: undefined });
+    } else out.push(e);
+  }
+  return out;
+}

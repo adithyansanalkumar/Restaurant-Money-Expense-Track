@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Glass } from '../ui/Glass';
 import type { Route } from '../ui/router';
 import { setEditing } from '../ui/editing';
+import { groupCashupRows } from '../domain/cashup';
 import { setCashupDay } from '../ui/cashupDay';
 import { useMoney } from '../ui/useMoney';
 import { shownAmount } from '../domain/totals';
@@ -38,8 +39,8 @@ export function History({ onGo }: { onGo: (r: Route) => void }) {
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return [...entries]
-      .filter((e) => !q || supplierName(e.supplierId).toLowerCase().includes(q) || (e.note ?? '').toLowerCase().includes(q))
+    return groupCashupRows(entries, t('cashup.till'))
+      .filter((e) => !q || title(e).toLowerCase().includes(q) || (e.note ?? '').toLowerCase().includes(q))
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.updatedAt - a.updatedAt));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, suppliers, query]);
@@ -97,9 +98,9 @@ export function History({ onGo }: { onGo: (r: Route) => void }) {
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
                 </button>
               )}
-              <button type="button" aria-label={t('history.delete')} onClick={() => setPending(e)} style={{ width: 44, height: 44, border: 0, background: 'transparent', color: 'var(--label)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {!e.cashupId && <button type="button" aria-label={t('history.delete')} onClick={() => setPending(e)} style={{ width: 44, height: 44, border: 0, background: 'transparent', color: 'var(--label)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
-              </button>
+              </button>}
             </div>
           );
         })}

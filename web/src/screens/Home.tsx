@@ -11,7 +11,7 @@ import type { CashUp, Category, Entry, Payment, Supplier } from '../domain/types
 import { listLive } from '../db/repo';
 import { listCashUps } from '../db/cashupRepo';
 import { businessDayISO } from '../domain/businessDay';
-import { cashupTotals } from '../domain/cashup';
+import { cashupTotals, groupCashupRows } from '../domain/cashup';
 import { setCashupDay } from '../ui/cashupDay';
 import { t, useLanguage } from '../i18n';
 import { useSettings } from '../settings/store';
@@ -67,8 +67,8 @@ export function Home({ onGo }: { onGo: (r: Route) => void }) {
   );
 
   const recent = useMemo(
-    () => [...entries].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.updatedAt - a.updatedAt)).slice(0, 5),
-    [entries],
+    () => groupCashupRows(entries, t('cashup.till')).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.updatedAt - a.updatedAt)).slice(0, 5),
+    [entries, lang],
   );
   const supplierName = (id?: string) => suppliers.find((s) => s.id === id)?.name;
   const catName = (id: string) => categories.find((c) => c.id === id)?.name;

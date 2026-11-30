@@ -4,7 +4,8 @@ import { useMoney } from '../useMoney';
 type Pt = { label: string; in: number; out: number; profit: number };
 const W = 320, H = 120;
 
-export function ProfitBars({ data }: { data: Pt[] }) {
+/** `color` paints every bar (one series, never negative); without it bars are green for profit, red for loss. */
+export function ProfitBars({ data, color }: { data: Pt[]; color?: string }) {
   const { fmt } = useMoney();
   const maxPos = Math.max(0, ...data.map((d) => d.profit));
   const maxNeg = Math.max(0, ...data.map((d) => -d.profit));
@@ -24,7 +25,7 @@ export function ProfitBars({ data }: { data: Pt[] }) {
         const h = Math.max(d.profit === 0 ? 0 : 2, Math.abs(d.profit) * unit);
         return (
           <rect key={d.label} data-sign={neg ? 'neg' : 'pos'} x={i * slot + (slot - bw) / 2} width={bw}
-            y={neg ? zero : zero - h} height={h} rx="4" fill={neg ? 'var(--out)' : 'var(--in)'}>
+            y={neg ? zero : zero - h} height={h} rx="4" fill={color ?? (neg ? 'var(--out)' : 'var(--in)')}>
             <title>{`${d.label} ${fmt(d.profit, { sign: true })}`}</title>
           </rect>
         );
