@@ -11,11 +11,11 @@ import { t, useLanguage } from '../i18n';
 import { COUNTRY_DEFAULTS, useSettings } from '../settings/store';
 import { currencyParts, formatTyped } from './AddEntry';
 
-const READ = '#e8a33d';
-const MISSING = '#e5484d';
+const READ = 'var(--accent)';
+const MISSING = 'var(--out)';
 const field = (state: 'read' | 'missing' | 'plain'): CSSProperties => ({
   height: 44, borderRadius: 12, padding: '0 12px', minWidth: 0, width: '100%', boxSizing: 'border-box',
-  font: '500 15px var(--sans)', color: '#ededed',
+  font: '500 15px var(--sans)', color: 'var(--text)',
   border: `1.5px solid ${state === 'read' ? READ : state === 'missing' ? MISSING : 'rgba(255,255,255,0.18)'}`,
 });
 
@@ -62,17 +62,17 @@ export function BillCheck({ photoId, photoUrl, parsed, suppliers, ocrFailed, onR
     onGo('add');
   };
 
-  const lbl: CSSProperties = { fontSize: 12, color: '#a1a1a6' };
+  const lbl: CSSProperties = { fontSize: 12, color: 'var(--label)' };
   const missing = incl.trim() === '' || inclCents === null;
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 25, background: '#0f0f10', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 25, background: 'var(--deep)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
         <button type="button" className="glass" aria-label={t('bills.close')} onClick={onClose}
-          style={{ width: 44, height: 44, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ededed' }}>
+          style={{ width: 44, height: 44, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text)' }}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
         <div className="glass" role="status" style={{ minHeight: 36, padding: '0 16px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 500 }}>
-          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: ocrFailed ? MISSING : '#4cc38a' }} />
+          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: ocrFailed ? MISSING : 'var(--in)' }} />
           {ocrFailed ? t('bill.notRead') : t('bill.found')}
         </div>
       </div>
@@ -81,18 +81,18 @@ export function BillCheck({ photoId, photoUrl, parsed, suppliers, ocrFailed, onR
       </div>
       <div style={{
         borderRadius: '34px 34px 0 0', padding: '12px 18px 24px', display: 'flex', flexDirection: 'column', gap: 12, maxHeight: '62%', overflowY: 'auto',
-        background: '#19191b', borderTop: '1px solid rgba(237,237,237,0.12)',
+        background: 'var(--card)', borderTop: '1px solid var(--line-strong)',
       }}>
         <div aria-hidden="true" style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, background: 'rgba(255,255,255,0.4)' }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <h2 style={{ margin: 0, fontSize: 22, fontWeight: 500 }}>{t('bill.check')}</h2>
-          <span style={{ fontSize: 12, color: '#a1a1a6' }}>{t('bill.tapToFix')}</span>
+          <span style={{ fontSize: 12, color: 'var(--label)' }}>{t('bill.tapToFix')}</span>
         </div>
         <Glass style={{ borderRadius: 16, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ ...lbl, display: 'flex', justifyContent: 'space-between' }}>
               {t('bill.shop')}
-              {matched && <span style={{ fontSize: 10, fontWeight: 500, color: '#141415', background: READ, padding: '4px 8px', borderRadius: 6 }}>{t('bill.saved')}</span>}
+              {matched && <span style={{ fontSize: 10, fontWeight: 500, color: 'var(--bg)', background: READ, padding: '4px 8px', borderRadius: 6 }}>{t('bill.saved')}</span>}
             </span>
             <input className="field" value={shop} onChange={(e) => setShop(e.target.value)} style={field(parsed.shop ? 'read' : 'plain')} />
           </label>
@@ -125,10 +125,10 @@ export function BillCheck({ photoId, photoUrl, parsed, suppliers, ocrFailed, onR
           {missing && <div role="note" style={{ fontSize: 12, color: MISSING }}>{t('bill.totalIncl')}: {t('bill.notFound')}</div>}
         </Glass>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
-          <button type="button" className="glass" onClick={onRetake} style={{ minHeight: 56, borderRadius: 16, font: '500 15px var(--sans)', color: '#ededed' }}>{t('bill.retake')}</button>
+          <button type="button" className="glass" onClick={onRetake} style={{ minHeight: 56, borderRadius: 16, font: '500 15px var(--sans)', color: 'var(--text)' }}>{t('bill.retake')}</button>
           <button type="button" disabled={!canGo} onClick={() => void confirm()} style={{
             minHeight: 56, borderRadius: 16, border: 0, opacity: canGo ? 1 : 0.5,
-            background: '#ededed', color: '#141415', font: '500 16px var(--sans)',
+            background: 'var(--text)', color: 'var(--bg)', font: '500 16px var(--sans)',
           }}>{t('bill.looksRight')}</button>
         </div>
       </div>

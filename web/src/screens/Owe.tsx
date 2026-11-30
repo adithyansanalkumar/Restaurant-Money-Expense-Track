@@ -11,8 +11,8 @@ import { useSyncStatus } from '../sync/sync';
 import { initials } from './AddEntry';
 import { RecordPayment } from './RecordPayment';
 
-const OUT = '#e5484d';
-const IN = '#4cc38a';
+const OUT = 'var(--out)';
+const IN = 'var(--in)';
 
 export function Owe({ onGo }: { onGo: (r: Route) => void }) {
   const lang = useLanguage();
@@ -66,14 +66,14 @@ export function Owe({ onGo }: { onGo: (r: Route) => void }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <button type="button" className="glass" aria-label={t('owe.back')} onClick={() => onGo('home')}
-          style={{ width: 44, height: 44, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ededed' }}>
+          style={{ width: 44, height: 44, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text)' }}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
         </button>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 500 }}>{t('owe.title')}</h1>
       </div>
 
       <Glass style={{ borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, color: '#a1a1a6' }}>{t('owe.total')}</div>
+        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--label)' }}>{t('owe.total')}</div>
         <div data-testid="owe-total" style={{ fontSize: 48, fontWeight: 500, letterSpacing: -1.2, lineHeight: 1, color: OUT }}>
           {fmt(-total)}
         </div>
@@ -83,10 +83,10 @@ export function Owe({ onGo }: { onGo: (r: Route) => void }) {
             return (
               <div key={key} data-testid={`bucket-${key}`} style={{
                 background: od ? 'rgba(229,72,77,0.2)' : 'rgba(255,255,255,0.1)',
-                border: `1px solid ${od ? 'rgba(229,72,77,0.45)' : 'rgba(237,237,237,0.12)'}`,
+                border: `1px solid ${od ? 'rgba(229,72,77,0.45)' : 'var(--line-strong)'}`,
                 borderRadius: 16, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 2,
               }}>
-                <span style={{ fontSize: 11, fontWeight: 500, color: od ? '#ec7f82' : '#a1a1a6' }}>{label}</span>
+                <span style={{ fontSize: 11, fontWeight: 500, color: od ? '#ec7f82' : 'var(--label)' }}>{label}</span>
                 <span style={{ fontSize: 16, fontWeight: 500 }}>{fmt(buckets[key])}</span>
               </div>
             );
@@ -94,7 +94,7 @@ export function Owe({ onGo }: { onGo: (r: Route) => void }) {
         </div>
       </Glass>
 
-      {balances.length === 0 && <div style={{ textAlign: 'center', color: '#a1a1a6', fontSize: 14 }}>{t('owe.empty')}</div>}
+      {balances.length === 0 && <div style={{ textAlign: 'center', color: 'var(--label)', fontSize: 14 }}>{t('owe.empty')}</div>}
 
       {balances.map((b) => {
         const sup = suppliers.find((s) => s.id === b.supplierId);
@@ -106,11 +106,11 @@ export function Owe({ onGo }: { onGo: (r: Route) => void }) {
         return (
           <Glass key={b.supplierId} data-testid={`supplier-${b.supplierId}`} style={{ borderRadius: 10, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <button type="button" aria-expanded={open} onClick={() => setExpanded(open ? null : b.supplierId)}
-              style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, background: 'none', border: 0, padding: 0, color: '#ededed', textAlign: 'left', width: '100%' }}>
+              style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, background: 'none', border: 0, padding: 0, color: 'var(--text)', textAlign: 'left', width: '100%' }}>
               <span aria-hidden="true" style={{ width: 42, height: 42, borderRadius: 10, background: 'rgba(229,72,77,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 500, color: '#ec7f82', flex: 'none' }}>{initials(name)}</span>
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: 16, fontWeight: 500 }}>{name}</span>
-                <span style={{ fontSize: 12, color: '#a1a1a6' }}>{summary}</span>
+                <span style={{ fontSize: 12, color: 'var(--label)' }}>{summary}</span>
               </span>
               <span style={{ fontSize: 20, fontWeight: 500 }}>{fmt(b.owed)}</span>
             </button>
@@ -131,7 +131,7 @@ export function Owe({ onGo }: { onGo: (r: Route) => void }) {
                           {dateFmt({ day: 'numeric', month: 'short' }, x.entry.date)}
                           <span style={{
                             fontSize: 11, fontWeight: overdue ? 700 : 600, padding: '2px 8px', borderRadius: 8,
-                            color: overdue ? '#3D0A0A' : '#a1a1a6', background: overdue ? OUT : 'rgba(255,255,255,0.14)',
+                            color: overdue ? '#3D0A0A' : 'var(--label)', background: overdue ? OUT : 'rgba(255,255,255,0.14)',
                           }}>{chipText}</span>
                         </span>
                         <span style={{ fontWeight: 500 }}>{fmt(x.remaining)}</span>
@@ -140,15 +140,15 @@ export function Owe({ onGo }: { onGo: (r: Route) => void }) {
                   })}
                 </div>
                 <button type="button" onClick={() => setPaying(b.supplierId)} style={{
-                  height: 50, borderRadius: 10, border: 0, background: '#ededed',
-                  boxShadow: 'none', font: '500 15px var(--sans)', color: '#141415',
+                  height: 50, borderRadius: 10, border: 0, background: 'var(--text)',
+                  boxShadow: 'none', font: '500 15px var(--sans)', color: 'var(--bg)',
                 }}>{t('owe.record')}</button>
               </>
             )}
           </Glass>
         );
       })}
-      <div style={{ fontSize: 12, color: '#85858b', textAlign: 'center' }}>{t('owe.note')}</div>
+      <div style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center' }}>{t('owe.note')}</div>
     </div>
   );
 }

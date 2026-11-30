@@ -85,7 +85,7 @@ export function Join({ onGo }: { onGo: (r: Route) => void }) {
         <button type="button" style={{ ...linkBtn, textDecoration: 'none', minWidth: 44 }} onClick={() => void back()}><span aria-hidden="true">‹ </span>{t('join.back')}</button>
       </div>
       <Glass style={iconTile}>
-        <svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#ededed" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M17 8v6M14 11h6" /></svg>
+        <svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M17 8v6M14 11h6" /></svg>
       </Glass>
       <div style={screenTitle}>{t('join.title')}</div>
       <div style={{ ...mutedText, fontSize: 14, marginTop: -6 }}>{t('join.subtitle')}</div>
@@ -103,7 +103,7 @@ export function Join({ onGo }: { onGo: (r: Route) => void }) {
           <div role="alertdialog" aria-label={t('join.title')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={noticeText}>{ask === 1 ? t('join.hasOneEntry') : t('join.hasEntries', { n: ask })}</div>
             <button type="button" style={primaryBtn} onClick={() => void join(false)}>{t('join.addThem')}</button>
-            <button type="button" style={{ ...secondaryBtn, borderColor: 'rgba(229,72,77,0.6)', color: '#e5484d' }} onClick={() => void join(true)}>{t('join.eraseFirst')}</button>
+            <button type="button" style={{ ...secondaryBtn, borderColor: 'rgba(229,72,77,0.6)', color: 'var(--out)' }} onClick={() => void join(true)}>{t('join.eraseFirst')}</button>
             <button type="button" style={secondaryBtn} onClick={() => setAsk(null)}>{t('settings.cancel')}</button>
           </div>
         )}

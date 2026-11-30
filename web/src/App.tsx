@@ -89,7 +89,7 @@ export function App() {
 
   if (lockState === 'locked') return <Lock onUnlock={() => setLockState('open')} />;
   if (lockState === 'error') {
-    return <div className="scene app-shell"><Glass role="alert" style={{ borderRadius: 16, padding: 20, color: '#ededed', textAlign: 'center' }}>{t('lock.checkFailed')}</Glass></div>;
+    return <div className="scene app-shell"><Glass role="alert" style={{ borderRadius: 16, padding: 20, color: 'var(--text)', textAlign: 'center' }}>{t('lock.checkFailed')}</Glass></div>;
   }
   if (!loaded || lockState === 'checking') return <div className="scene app-shell" />;
   if (route === 'join') return <div className="scene app-shell"><Join onGo={go} /></div>;

@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 
-const keyStyle = { height: 54, minWidth: 44, borderRadius: 16, font: '400 24px var(--mono)', color: '#ededed' } as const;
+const keyStyle = { height: 54, minWidth: 44, borderRadius: 16, font: '400 24px var(--mono)', color: 'var(--text)' } as const;
 
 interface Props {
   value: string;
@@ -20,8 +20,8 @@ export function PinPad({ value, onChange, maxLength = 6, extra, disabled = false
         style={{ display: 'flex', justifyContent: 'center', gap: 12, height: 20 }}>
         {Array.from({ length: Math.max(4, value.length) }, (_, i) => (
           <span key={i} data-testid="pin-dot" data-filled={i < value.length ? 'true' : 'false'} style={{
-            width: 16, height: 16, borderRadius: 8, border: '1.5px solid #ededed',
-            background: i < value.length ? '#ededed' : 'transparent',
+            width: 16, height: 16, borderRadius: 8, border: '1.5px solid var(--text)',
+            background: i < value.length ? 'var(--text)' : 'transparent',
           }} />
         ))}
       </div>
@@ -42,7 +42,7 @@ export function PinPad({ value, onChange, maxLength = 6, extra, disabled = false
 
 export const primaryBtn = {
   alignSelf: 'stretch', height: 58, borderRadius: 10, border: 0,
-  background: '#ededed',
+  background: 'var(--text)',
   boxShadow: 'none',
-  color: '#141415', fontSize: 17, fontWeight: 500,
+  color: 'var(--bg)', fontSize: 17, fontWeight: 500,
 } as const;

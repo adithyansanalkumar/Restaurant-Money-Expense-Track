@@ -12,8 +12,8 @@ import { t, useLanguage } from '../i18n';
 import { useSyncStatus } from '../sync/sync';
 import { PhotoViewer } from './PhotoViewer';
 
-const IN = '#4cc38a';
-const OUT = '#e5484d';
+const IN = 'var(--in)';
+const OUT = 'var(--out)';
 
 export function History({ onGo }: { onGo: (r: Route) => void }) {
   useLanguage();
@@ -72,32 +72,32 @@ export function History({ onGo }: { onGo: (r: Route) => void }) {
         <h1 style={{ margin: 0, fontSize: 26, fontWeight: 500 }}>{t('history.title')}</h1>
       </div>
       <input className="field" type="search" aria-label={t('history.search')} placeholder={t('history.search')} value={query}
-        onChange={(e) => setQuery(e.target.value)} style={{ height: 44, borderRadius: 10, padding: '0 16px', font: '500 14px var(--sans)', color: '#ededed' }} />
+        onChange={(e) => setQuery(e.target.value)} style={{ height: 44, borderRadius: 10, padding: '0 16px', font: '500 14px var(--sans)', color: 'var(--text)' }} />
       <Glass style={{ borderRadius: 16, padding: '4px 16px', display: 'flex', flexDirection: 'column' }}>
-        {rows.length === 0 && <div style={{ fontSize: 13, color: '#85858b', padding: '16px 0' }}>{t('history.empty')}</div>}
+        {rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--muted)', padding: '16px 0' }}>{t('history.empty')}</div>}
         {rows.map((e, i) => {
           const income = e.kind === 'income';
           const { cents, fallback } = shownAmount(e, view);
           return (
-            <div key={e.id} data-testid="history-row" style={{ display: 'flex', alignItems: 'center', gap: 4, borderTop: i ? '1px solid rgba(237,237,237,0.08)' : undefined }}>
+            <div key={e.id} data-testid="history-row" style={{ display: 'flex', alignItems: 'center', gap: 4, borderTop: i ? '1px solid var(--line)' : undefined }}>
               <button type="button" aria-label={`${t('history.edit')}: ${title(e)}`} onClick={() => edit(e)} style={{
-                flex: 1, minHeight: 56, display: 'flex', alignItems: 'center', gap: 12, border: 0, background: 'transparent', color: '#ededed', textAlign: 'left', padding: '6px 0',
+                flex: 1, minHeight: 56, display: 'flex', alignItems: 'center', gap: 12, border: 0, background: 'transparent', color: 'var(--text)', textAlign: 'left', padding: '6px 0',
               }}>
                 <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                   <span style={{ fontSize: 14, fontWeight: 500 }}>{title(e)}</span>
-                  <span style={{ fontSize: 12, color: '#85858b' }}>{[e.date, e.note].filter(Boolean).join(' · ')}</span>
+                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>{[e.date, e.note].filter(Boolean).join(' · ')}</span>
                 </span>
                 <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                   <span style={{ fontSize: 15, fontWeight: 500, color: income ? IN : OUT }}>{income ? fmt(cents, { sign: true }) : fmt(-cents)}</span>
-                  {fallback && <span data-testid="incl-tag" style={{ fontSize: 11, color: '#85858b' }}>{t('tax.inclTag')}</span>}
+                  {fallback && <span data-testid="incl-tag" style={{ fontSize: 11, color: 'var(--muted)' }}>{t('tax.inclTag')}</span>}
                 </span>
               </button>
               {e.photoId && (
-                <button type="button" aria-label={t('bills.viewPhoto')} onClick={() => setPhoto(e.photoId!)} style={{ width: 44, height: 44, border: 0, background: 'transparent', color: '#e8a33d', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <button type="button" aria-label={t('bills.viewPhoto')} onClick={() => setPhoto(e.photoId!)} style={{ width: 44, height: 44, border: 0, background: 'transparent', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
                 </button>
               )}
-              <button type="button" aria-label={t('history.delete')} onClick={() => setPending(e)} style={{ width: 44, height: 44, border: 0, background: 'transparent', color: '#a1a1a6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <button type="button" aria-label={t('history.delete')} onClick={() => setPending(e)} style={{ width: 44, height: 44, border: 0, background: 'transparent', color: 'var(--label)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
               </button>
             </div>
@@ -113,7 +113,7 @@ export function History({ onGo }: { onGo: (r: Route) => void }) {
           <Glass strong onClick={(ev) => ev.stopPropagation()} style={{ width: '100%', maxWidth: 360, borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ fontSize: 16, fontWeight: 500 }}>{t('history.deleteConfirm')}</div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" onClick={() => setPending(null)} style={{ flex: 1, minHeight: 48, borderRadius: 16, border: '1px solid rgba(237,237,237,0.12)', background: 'transparent', fontWeight: 500 }}>{t('history.cancel')}</button>
+              <button type="button" onClick={() => setPending(null)} style={{ flex: 1, minHeight: 48, borderRadius: 16, border: '1px solid var(--line-strong)', background: 'transparent', fontWeight: 500 }}>{t('history.cancel')}</button>
               <button type="button" onClick={() => void confirmDelete()} style={{ flex: 1, minHeight: 48, borderRadius: 16, border: 0, background: OUT, color: '#3D0A0A', fontWeight: 500 }}>{t('history.confirm')}</button>
             </div>
           </Glass>

@@ -17,8 +17,8 @@ import { COUNTRY_DEFAULTS, useSettings } from '../settings/store';
 type Method = Entry['method'];
 const METHODS: Method[] = ['cash', 'card', 'transfer', 'other'];
 const OTHER_EXPENSE_ID = 'cat:expense:13';
-const IN = '#4cc38a';
-const OUT = '#e5484d';
+const IN = 'var(--in)';
+const OUT = 'var(--out)';
 
 
 export function formatTyped(cents: number, sep: ',' | '.'): string {
@@ -41,13 +41,13 @@ export function currencyParts(currency: string, locale: string): { symbol: strin
 
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
-const rowLabel: CSSProperties = { color: '#a1a1a6' };
+const rowLabel: CSSProperties = { color: 'var(--label)' };
 const row: CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, gap: 8, minHeight: 44 };
 const chip = (on: boolean): CSSProperties => ({
   flex: 'none', minHeight: 44, padding: '0 16px', borderRadius: 16,
-  border: `1px solid ${on ? 'rgba(255,255,255,0.7)' : 'rgba(237,237,237,0.12)'}`,
-  background: on ? 'rgba(237,237,237,0.12)' : 'rgba(255,255,255,0.06)',
-  font: `${on ? 500 : 400} 13px var(--sans)`, color: on ? '#ededed' : '#a1a1a6',
+  border: `1px solid ${on ? 'rgba(255,255,255,0.7)' : 'var(--line-strong)'}`,
+  background: on ? 'var(--line-strong)' : 'rgba(255,255,255,0.06)',
+  font: `${on ? 500 : 400} 13px var(--sans)`, color: on ? 'var(--text)' : 'var(--label)',
   display: 'flex', alignItems: 'center', gap: 8,
 });
 /**
@@ -64,7 +64,7 @@ export function resolveTax(incl: number, excl: number | null, tax: number | null
   return null;
 }
 
-const dateInput: CSSProperties = { height: 44, borderRadius: 12, padding: '0 12px', font: '500 14px var(--sans)', color: '#ededed' };
+const dateInput: CSSProperties = { height: 44, borderRadius: 12, padding: '0 12px', font: '500 14px var(--sans)', color: 'var(--text)' };
 
 export function AddEntry({ onGo, initial }: { onGo: (r: Route) => void; initial?: Partial<Entry> & { photoId?: Id } }) {
   useLanguage();
@@ -233,7 +233,7 @@ export function AddEntry({ onGo, initial }: { onGo: (r: Route) => void; initial?
       ))}
     </div>
   );
-  const divider = <div style={{ height: 1, background: 'rgba(237,237,237,0.08)' }} />;
+  const divider = <div style={{ height: 1, background: 'var(--line)' }} />;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto', minHeight: 'calc(100vh - 44px)' }}>
@@ -253,7 +253,7 @@ export function AddEntry({ onGo, initial }: { onGo: (r: Route) => void; initial?
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 0 2px' }}>
-        <div style={{ fontSize: 12, color: '#a1a1a6' }}>
+        <div style={{ fontSize: 12, color: 'var(--label)' }}>
           {kind === 'expense' ? t('add.amountIncl') : t('add.amount')}
         </div>
         <AmountInput value={display} onChange={setDisplay} sep={sep} symbol={cur.symbol} symbolBefore={cur.before}
@@ -268,7 +268,7 @@ export function AddEntry({ onGo, initial }: { onGo: (r: Route) => void; initial?
                 const on = !creating && supplierId === s.id;
                 return (
                   <button key={s.id} type="button" aria-pressed={on} style={{ ...chip(on), padding: '0 12px 0 6px' }} onClick={() => pickSupplier(s)}>
-                    <span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: 10, background: on ? '#e8a33d' : 'rgba(255,255,255,0.18)', color: on ? '#141415' : undefined, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 500 }}>{initials(s.name)}</span>
+                    <span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: 10, background: on ? 'var(--accent)' : 'rgba(255,255,255,0.18)', color: on ? 'var(--bg)' : undefined, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 500 }}>{initials(s.name)}</span>
                     {s.name}
                   </button>
                 );
@@ -331,16 +331,16 @@ export function AddEntry({ onGo, initial }: { onGo: (r: Route) => void; initial?
         <input className="field" aria-label={t('add.note')} placeholder={t('add.note')} value={note}
           onChange={(e) => setNote(e.target.value)} style={{ ...dateInput, width: '100%', fontWeight: 500 }} />
         <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}
-          style={{ minHeight: 44, alignSelf: 'flex-start', padding: '0 4px', border: 0, background: 'transparent', color: '#e8a33d', font: '500 14px var(--sans)' }}>
+          style={{ minHeight: 44, alignSelf: 'flex-start', padding: '0 4px', border: 0, background: 'transparent', color: 'var(--accent)', font: '500 14px var(--sans)' }}>
           {t('add.moreTax')} <span aria-hidden="true">{moreOpen ? '▴' : '▾'}</span>
         </button>
         {moreOpen && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#a1a1a6' }}>{t('add.amountExcl')}
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--label)' }}>{t('add.amountExcl')}
               <input className="field" inputMode="decimal" autoComplete="off" value={exclText}
                 onChange={(e) => { setExclText(e.target.value); setHtTouched(true); setOverError(false); }} style={{ ...dateInput, width: '100%', boxSizing: 'border-box' }} />
             </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#a1a1a6' }}>{t('add.tax')}
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--label)' }}>{t('add.tax')}
               <input className="field" inputMode="decimal" autoComplete="off" value={taxText}
                 onChange={(e) => { setTaxText(e.target.value); setHtTouched(true); setOverError(false); }} style={{ ...dateInput, width: '100%', boxSizing: 'border-box' }} />
             </label>
@@ -352,8 +352,8 @@ export function AddEntry({ onGo, initial }: { onGo: (r: Route) => void; initial?
       <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {error && <div role="alert" style={{ color: OUT, fontSize: 13, textAlign: 'center' }}>{t('add.error')}</div>}
         <button type="button" disabled={cents <= 0 || busy} onClick={() => void save()} style={{
-          height: 58, borderRadius: 10, border: 0, background: '#ededed',
-          boxShadow: 'none', color: '#141415',
+          height: 58, borderRadius: 10, border: 0, background: 'var(--text)',
+          boxShadow: 'none', color: 'var(--bg)',
           fontSize: 17, fontWeight: 500, opacity: cents <= 0 || busy ? 0.5 : 1,
         }}>{kind === 'expense' ? t('add.saveExpense') : t('add.saveCollection')}</button>
       </div>
@@ -365,7 +365,7 @@ export function AddEntry({ onGo, initial }: { onGo: (r: Route) => void; initial?
             {expenseCats.map((c) => (
               <button key={c.id} type="button" onClick={() => { setCategoryId(c.id); setSheet(false); }} style={{
                 minHeight: 48, textAlign: 'left', padding: '0 16px', borderRadius: 10, border: 0,
-                background: categoryId === c.id ? 'rgba(237,237,237,0.12)' : 'transparent', font: '500 15px var(--sans)', color: '#ededed',
+                background: categoryId === c.id ? 'var(--line-strong)' : 'transparent', font: '500 15px var(--sans)', color: 'var(--text)',
               }}>{c.name}</button>
             ))}
           </Glass>

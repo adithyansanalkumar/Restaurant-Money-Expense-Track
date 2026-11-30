@@ -23,7 +23,7 @@ export function InOutLine({ data }: { data: Pt[] }) {
   const totalOut = data.reduce((s, d) => s + d.out, 0);
   const last = data[data.length - 1];
   const ticks = data.length < 2 ? [] : [0, Math.round((data.length - 1) / 2), data.length - 1];
-  const axis = { fontFamily: 'var(--mono)', fontSize: 10, fill: '#85858b' } as const;
+  const axis = { fontFamily: 'var(--mono)', fontSize: 10, fill: 'var(--muted)' } as const;
   return (
     <svg role="img" aria-label={t('chart.inOut', { in: fmt(totalIn), out: fmt(totalOut) })}
       width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', marginTop: 4 }}>
@@ -36,8 +36,8 @@ export function InOutLine({ data }: { data: Pt[] }) {
         <text key={i} x={x(i)} y={H - 4} textAnchor={n === 0 ? 'start' : n === ticks.length - 1 ? 'end' : 'middle'} style={axis}>{short(data[i].label)}</text>
       ))}
       {data.length >= 2 && <path data-series="out" d={path('out')} fill="none" stroke="#5a5a5f" strokeWidth="1.5" />}
-      {data.length >= 2 && <path data-series="in" d={path('in')} fill="none" stroke="#4cc38a" strokeWidth="2" strokeLinejoin="round" />}
-      {last && <circle cx={x(data.length - 1)} cy={y(last.in)} r="3.5" fill="#4cc38a" stroke="#19191b" strokeWidth="2" />}
+      {data.length >= 2 && <path data-series="in" d={path('in')} fill="none" stroke="var(--in)" strokeWidth="2" strokeLinejoin="round" />}
+      {last && <circle cx={x(data.length - 1)} cy={y(last.in)} r="3.5" fill="var(--in)" stroke="var(--card)" strokeWidth="2" />}
     </svg>
   );
 }

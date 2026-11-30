@@ -109,7 +109,7 @@ export function Bills({ onGo }: { onGo: (r: Route) => void }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto' }}>
       {picker}
-      {checking && notice && <div role="status" style={{ textAlign: 'center', fontSize: 13, color: '#a1a1a6' }}>{notice}</div>}
+      {checking && notice && <div role="status" style={{ textAlign: 'center', fontSize: 13, color: 'var(--label)' }}>{notice}</div>}
       {checking ? (
         <BillCheck photoId={checking.photoId} photoUrl={checking.url} parsed={checking.parsed} suppliers={checking.suppliers}
           ocrFailed={checking.ocrFailed} onRetake={retake} onClose={closeCheck} onGo={onGo} />
@@ -117,27 +117,27 @@ export function Bills({ onGo }: { onGo: (r: Route) => void }) {
         <>
       <h1 style={{ margin: 0, fontSize: 26, fontWeight: 500 }}>{t('bills.title')}</h1>
       <button type="button" className="glass" disabled={reading} onClick={() => input.current?.click()} style={{
-        minHeight: 96, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, color: '#ededed', font: '500 17px var(--sans)',
+        minHeight: 96, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, color: 'var(--text)', font: '500 17px var(--sans)',
       }}>
         <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
         {reading ? t('bills.reading') : t('bills.take')}
       </button>
-      {reading && <div role="status" style={{ textAlign: 'center', fontSize: 13, color: '#a1a1a6' }}>{t('bills.reading')}</div>}
-      {notice && <div role="status" style={{ textAlign: 'center', fontSize: 13, color: '#a1a1a6' }}>{notice}</div>}
+      {reading && <div role="status" style={{ textAlign: 'center', fontSize: 13, color: 'var(--label)' }}>{t('bills.reading')}</div>}
+      {notice && <div role="status" style={{ textAlign: 'center', fontSize: 13, color: 'var(--label)' }}>{notice}</div>}
       {thumbs.length === 0 ? (
-        <Glass style={{ borderRadius: 16, padding: 20, fontSize: 13, color: '#85858b', textAlign: 'center' }}>{t('bills.empty')}</Glass>
+        <Glass style={{ borderRadius: 16, padding: 20, fontSize: 13, color: 'var(--muted)', textAlign: 'center' }}>{t('bills.empty')}</Glass>
       ) : (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
             {thumbs.map((p) => (
               <button key={p.id} type="button" data-testid="bill-thumb" aria-label={t('bills.openBill', { date: p.date })} onClick={() => setViewing(p.id)}
-                style={{ aspectRatio: '3 / 4', minHeight: 44, border: '1px solid rgba(237,237,237,0.12)', borderRadius: 10, padding: 0, overflow: 'hidden', background: 'rgba(255,255,255,0.08)' }}>
+                style={{ aspectRatio: '3 / 4', minHeight: 44, border: '1px solid var(--line-strong)', borderRadius: 10, padding: 0, overflow: 'hidden', background: 'rgba(255,255,255,0.08)' }}>
                 {p.url && <img src={p.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
-                {p.missing && <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', padding: 8, fontSize: 11, lineHeight: 1.3, color: '#85858b', textAlign: 'center' }}>{t('bills.notOnPhone')}</span>}
+                {p.missing && <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', padding: 8, fontSize: 11, lineHeight: 1.3, color: 'var(--muted)', textAlign: 'center' }}>{t('bills.notOnPhone')}</span>}
               </button>
             ))}
           </div>
-          <button type="button" className="glass" onClick={() => void saveAll()} style={{ minHeight: 52, borderRadius: 10, font: '500 15px var(--sans)', color: '#ededed' }}>{t('bills.saveAll')}</button>
+          <button type="button" className="glass" onClick={() => void saveAll()} style={{ minHeight: 52, borderRadius: 10, font: '500 15px var(--sans)', color: 'var(--text)' }}>{t('bills.saveAll')}</button>
         </>
       )}
       {viewing && <PhotoViewer photoId={viewing} onClose={() => setViewing(null)} onGo={onGo} />}

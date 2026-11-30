@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Glass } from '../ui/Glass';
 import { Segmented } from '../ui/Segmented';
+import { setTheme, useTheme } from '../ui/appTheme';
 import { SyncStatus } from '../ui/SyncStatus';
 import { SignInPrompts } from '../ui/ConsentNotice';
 import { useSignInLater } from '../ui/useSignIn';
@@ -56,13 +57,13 @@ function GeminiKeyInput() {
 }
 
 const CURRENCIES = ['EUR', 'CHF', 'GBP', 'INR', 'USD'];
-const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: '#a1a1a6' };
-const heading: CSSProperties = { fontSize: 15, fontWeight: 500, color: '#ededed' };
-const card: CSSProperties = { borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, color: '#ededed' };
-const select: CSSProperties = { height: 46, borderRadius: 10, padding: '0 12px', font: '500 14px var(--sans)', color: '#ededed' };
+const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: 'var(--label)' };
+const heading: CSSProperties = { fontSize: 15, fontWeight: 500, color: 'var(--text)' };
+const card: CSSProperties = { borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, color: 'var(--text)' };
+const select: CSSProperties = { height: 46, borderRadius: 10, padding: '0 12px', font: '500 14px var(--sans)', color: 'var(--text)' };
 const col: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8 };
 const hint: CSSProperties = { ...mutedText, textAlign: 'left' };
-const dangerBtn: CSSProperties = { ...secondaryBtn, borderColor: 'rgba(229,72,77,0.6)', color: '#e5484d' };
+const dangerBtn: CSSProperties = { ...secondaryBtn, borderColor: 'rgba(229,72,77,0.6)', color: 'var(--out)' };
 
 /** A glass card; `plain` leaves out the visible heading when the page title already says it. */
 function Card({ title, plain, children }: { title: string; plain?: boolean; children: ReactNode }) {
@@ -78,13 +79,13 @@ function Card({ title, plain, children }: { title: string; plain?: boolean; chil
 function Switch({ on, label: text, hint: sub, disabled, onChange }: { on: boolean; label: string; hint?: string; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={text} disabled={disabled} onClick={() => onChange(!on)}
-      style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: 0, border: 0, background: 'transparent', color: '#ededed', textAlign: 'left', opacity: disabled ? 0.6 : 1 }}>
+      style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: 0, border: 0, background: 'transparent', color: 'var(--text)', textAlign: 'left', opacity: disabled ? 0.6 : 1 }}>
       <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ fontSize: 14, fontWeight: 500 }}>{text}</span>
-        {sub && <span style={{ fontSize: 12, color: '#85858b' }}>{sub}</span>}
+        {sub && <span style={{ fontSize: 12, color: 'var(--muted)' }}>{sub}</span>}
       </span>
-      <span aria-hidden="true" style={{ width: 52, height: 30, borderRadius: 10, background: on ? '#4cc38a' : 'rgba(237,237,237,0.12)', position: 'relative', flex: 'none' }}>
-        <span style={{ position: 'absolute', top: 3, left: on ? 25 : 3, width: 24, height: 24, borderRadius: 12, background: '#ededed', transition: 'left .15s' }} />
+      <span aria-hidden="true" style={{ width: 52, height: 30, borderRadius: 10, background: on ? 'var(--in)' : 'var(--line-strong)', position: 'relative', flex: 'none' }}>
+        <span style={{ position: 'absolute', top: 3, left: on ? 25 : 3, width: 24, height: 24, borderRadius: 12, background: 'var(--text)', transition: 'left .15s' }} />
       </span>
     </button>
   );
@@ -98,12 +99,13 @@ function NameInput({ value, disabled, onSave }: { value: string; disabled: boole
     <input id="st-name" className="field" aria-label={t('setup.name')} value={v} disabled={disabled}
       onChange={(e) => setV(e.target.value)} onBlur={commit}
       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-      style={{ height: 46, borderRadius: 10, padding: '0 16px', font: '500 18px var(--sans)', color: '#ededed' }} />
+      style={{ height: 46, borderRadius: 10, padding: '0 16px', font: '500 18px var(--sans)', color: 'var(--text)' }} />
   );
 }
 
 export function Settings({ onGo }: { onGo: (r: Route) => void }) {
   useLanguage();
+  const theme = useTheme();
   const { shared, device, saveShared, saveDevice } = useSettings();
   const { status, revision } = useSyncStatus();
   const s = useSignInLater();
@@ -232,7 +234,7 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
       <div style={pageCol}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button type="button" className="glass" aria-label={t('settings.back')} onClick={() => open('main')}
-            style={{ width: 44, height: 44, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ededed', flex: 'none' }}>
+            style={{ width: 44, height: 44, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text)', flex: 'none' }}>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
           </button>
           <h1 style={{ ...pageTitle, fontSize: 24 }}>{titles[page]}</h1>
@@ -330,13 +332,13 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
                 </ul>}
             {email && owner && !pending && (
               <>
-                <div style={{ height: 1, background: 'rgba(237,237,237,0.08)' }} />
+                <div style={{ height: 1, background: 'var(--line)' }} />
                 <div style={heading}>{t('share.title')}</div>
                 <div style={hint}>{t('share.hint')}</div>
                 <label htmlFor="share-email" style={label}>{t('share.email')}</label>
                 <input id="share-email" className="field" type="email" inputMode="email" autoComplete="email" value={invite}
                   onChange={(e) => { setInvite(e.target.value); setMsg(null); }}
-                  style={{ height: 46, borderRadius: 10, padding: '0 16px', font: '500 15px var(--sans)', color: '#ededed' }} />
+                  style={{ height: 46, borderRadius: 10, padding: '0 16px', font: '500 15px var(--sans)', color: 'var(--text)' }} />
                 <button type="button" style={primaryBtn} disabled={sending} onClick={() => void send()}>{t('share.invite')}</button>
               </>
             )}
@@ -377,13 +379,13 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
               {([['device', 'settings.ocrDevice', 'settings.ocrDeviceHint'], ['gemini', 'settings.ocrGoogle', 'settings.ocrGoogleHint']] as const).map(([mode, l, h]) => (
                 <button key={mode} type="button" role="radio" aria-checked={ocr === mode}
                   aria-label={t(l)} disabled={pending} onClick={() => void save({ ocrMode: mode })}
-                  style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: 0, border: 0, background: 'transparent', color: '#ededed', textAlign: 'left', opacity: pending ? 0.6 : 1 }}>
-                  <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 8, border: '2px solid #ededed', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {ocr === mode && <span style={{ width: 10, height: 10, borderRadius: 5, background: '#4cc38a' }} />}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: 0, border: 0, background: 'transparent', color: 'var(--text)', textAlign: 'left', opacity: pending ? 0.6 : 1 }}>
+                  <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 8, border: '2px solid var(--text)', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {ocr === mode && <span style={{ width: 10, height: 10, borderRadius: 5, background: 'var(--in)' }} />}
                   </span>
                   <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ fontSize: 14, fontWeight: 500 }}>{t(l)}</span>
-                    <span style={{ fontSize: 12, color: '#85858b' }}>{t(h)}</span>
+                    <span style={{ fontSize: 12, color: 'var(--muted)' }}>{t(h)}</span>
                   </span>
                 </button>
               ))}
@@ -405,18 +407,18 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
       <Glass as="section" aria-label={t('settings.restaurant')} style={{ ...card, borderRadius: 16, padding: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button type="button" aria-label={t('settings.restaurantAccount')} onClick={() => open('restaurant')}
-            style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, padding: 0, border: 0, background: 'transparent', color: '#ededed', textAlign: 'left' }}>
+            style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, padding: 0, border: 0, background: 'transparent', color: 'var(--text)', textAlign: 'left' }}>
             <span aria-hidden="true" style={{ width: 56, height: 56, borderRadius: 10, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: '#232325', color: '#a1a1a6', font: '500 24px var(--sans)' }}>
+              background: 'var(--raised)', color: 'var(--label)', font: '500 24px var(--sans)' }}>
               {(name.trim()[0] ?? 'R').toUpperCase()}
             </span>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span style={{ font: "500 17px var(--sans)", lineHeight: 1.2, overflowWrap: 'anywhere' }}>{name}</span>
-              <span style={{ fontSize: 13, color: '#85858b', overflowWrap: 'anywhere' }}>{email ? `${email} · ${roleText}` : roleText}</span>
+              <span style={{ fontSize: 13, color: 'var(--muted)', overflowWrap: 'anywhere' }}>{email ? `${email} · ${roleText}` : roleText}</span>
             </span>
           </button>
           <button type="button" onClick={() => void syncNow()}
-            style={{ minHeight: 44, padding: '0 16px', borderRadius: 10, border: 0, background: '#ededed', color: '#141415', font: '500 14px var(--sans)', flex: 'none' }}>
+            style={{ minHeight: 44, padding: '0 16px', borderRadius: 10, border: 0, background: 'var(--text)', color: 'var(--bg)', font: '500 14px var(--sans)', flex: 'none' }}>
             {t('settings.syncNow')}
           </button>
         </div>
@@ -430,7 +432,7 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
             value={`${t(`country.${shared.country}` as 'country.FR')} · ${currencySymbol(shared.currency)}`} onClick={() => open('region')} />
           <Row icon={<Glyph>Aa</Glyph>} color="#5B7594" title={t('settings.languages')}
             value={t('settings.languagesValue', { app: device.appLanguage.toUpperCase(), bill: shared.billLanguage === 'eng' ? 'EN' : 'FR' })} onClick={() => open('languages')} />
-          <Item icon={<Glyph>%</Glyph>} color="#4cc38a" title={t('setup.showTotals')}>
+          <Item icon={<Glyph>%</Glyph>} color="var(--in)" title={t('setup.showTotals')}>
             <Segmented label={t('setup.showTotals')} value={shared.taxView} small
               onChange={(v) => { if (!pending) void save({ taxView: v }); }}
               options={[{ value: 'incl', label: t('settings.inclShort'), ariaLabel: t('setup.incl') }, { value: 'excl', label: t('settings.exclShort'), ariaLabel: t('setup.excl') }]} />
@@ -440,6 +442,10 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
       )}
 
       <Group>
+        <Item icon={<Icon d="M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18" />} color="#5B7594" title={t('settings.appearance')}>
+          <Segmented label={t('settings.appearance')} value={theme} small onChange={setTheme}
+            options={[{ value: 'dark', label: t('settings.themeDark') }, { value: 'classic', label: t('settings.themeClassic') }]} />
+        </Item>
         {email && owner && !pending && (
           <Row icon={<Icon d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-3 2.7-5 6-5s6 2 6 5M16 5.5a2.5 2.5 0 0 1 0 5M18 14c2 .5 3 2.2 3 5" />}
             color="#8B5CF6" title={t('settings.sharedWith')} value={sharedValue} onClick={() => open('sharing')} />
@@ -454,7 +460,7 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
         <Row icon={<Icon d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />} color="rgba(255,255,255,0.16)" title={t('settings.lock')} value={lockValue} onClick={() => open('lock')} />
         <Row icon={<Icon d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 12h8" />} color="#14A8A0" title={t('settings.billReading')}
           value={ocr === 'gemini' ? t('settings.ocrShortGoogle') : t('settings.ocrShortDevice')} onClick={() => open('ocr')} />
-        <Row icon={<Icon d="M5 4h14v16H5zM5 10h14M11 4v16" />} color="#4cc38a" title={t('settings.export')} onClick={() => onGo('reports')} />
+        <Row icon={<Icon d="M5 4h14v16H5zM5 10h14M11 4v16" />} color="var(--in)" title={t('settings.export')} onClick={() => onGo('reports')} />
       </Group>
 
       {message}
@@ -464,8 +470,8 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
 
 type Page = 'main' | 'restaurant' | 'region' | 'languages' | 'categories' | 'sharing' | 'lock' | 'ocr';
 
-const pageCol: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto', paddingBottom: 12, color: '#ededed' };
-const pageTitle: CSSProperties = { margin: 0, fontSize: 28, fontWeight: 500, color: '#ededed' };
+const pageCol: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto', paddingBottom: 12, color: 'var(--text)' };
+const pageTitle: CSSProperties = { margin: 0, fontSize: 28, fontWeight: 500, color: 'var(--text)' };
 
 /** "son@gmail.com" → "son". */
 function shortName(email: string): string { return email.split('@')[0]; }
@@ -479,7 +485,7 @@ function currencySymbol(code: string): string {
 
 /** One glass card holding a list of rows separated by inset hairlines. */
 function Group({ children }: { children: ReactNode }) {
-  return <Glass style={{ borderRadius: 16, padding: '2px 16px', display: 'flex', flexDirection: 'column', color: '#ededed' }}>{children}</Glass>;
+  return <Glass style={{ borderRadius: 16, padding: '2px 16px', display: 'flex', flexDirection: 'column', color: 'var(--text)' }}>{children}</Glass>;
 }
 
 function Glyph({ children }: { children: ReactNode }) {
@@ -490,9 +496,9 @@ function Icon({ d }: { d: string }) {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }
 
-function Tile({ children }: { color: string; children: ReactNode }) {
+function Tile({ color, children }: { color: string; children: ReactNode }) {
   return (
-    <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 8, flex: 'none', background: '#232325', color: '#a1a1a6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 8, flex: 'none', background: `var(--tile-bg, ${color})`, color: 'var(--tile-fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       {children}
     </span>
   );
@@ -500,19 +506,19 @@ function Tile({ children }: { color: string; children: ReactNode }) {
 
 const rowBody: CSSProperties = {
   flex: 1, minWidth: 0, minHeight: 58, display: 'flex', alignItems: 'center', gap: 8,
-  borderBottom: '1px solid rgba(237,237,237,0.08)', padding: '8px 0',
+  borderBottom: '1px solid var(--line)', padding: '8px 0',
 };
 
 /** A row that opens something: icon, title, current value and a chevron. */
 function Row({ icon, color, title, value, onClick }: { icon: ReactNode; color: string; title: string; value?: string; onClick: () => void }) {
   return (
     <button type="button" aria-label={title} onClick={onClick} className="settings-row"
-      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 0, border: 0, background: 'transparent', color: '#ededed', textAlign: 'left', width: '100%' }}>
+      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 0, border: 0, background: 'transparent', color: 'var(--text)', textAlign: 'left', width: '100%' }}>
       <Tile color={color}>{icon}</Tile>
       <span style={rowBody}>
         <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 500 }}>{title}</span>
-        {value && <span style={{ fontSize: 14, color: '#85858b', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>{value}</span>}
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#85858b" strokeWidth="2.6" strokeLinecap="round" style={{ flex: 'none' }}><path d="M9 6l6 6-6 6" /></svg>
+        {value && <span style={{ fontSize: 14, color: 'var(--muted)', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>{value}</span>}
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2.6" strokeLinecap="round" style={{ flex: 'none' }}><path d="M9 6l6 6-6 6" /></svg>
       </span>
     </button>
   );
@@ -526,7 +532,7 @@ function Item({ icon, color, title, sub, children }: { icon: ReactNode; color: s
       <div style={rowBody}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 16, fontWeight: 500 }}>{title}</span>
-          {sub && <span style={{ fontSize: 12, color: '#85858b' }}>{sub}</span>}
+          {sub && <span style={{ fontSize: 12, color: 'var(--muted)' }}>{sub}</span>}
         </div>
         <div style={{ flex: 'none' }}>{children}</div>
       </div>
@@ -539,8 +545,8 @@ function Toggle({ on, label: text, disabled, onChange }: { on: boolean; label: s
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={text} disabled={disabled} onClick={() => onChange(!on)}
       style={{ width: 56, height: 44, padding: 0, border: 0, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', opacity: disabled ? 0.5 : 1 }}>
-      <span aria-hidden="true" style={{ width: 52, height: 30, borderRadius: 10, background: on ? '#4cc38a' : 'rgba(237,237,237,0.12)', position: 'relative' }}>
-        <span style={{ position: 'absolute', top: 3, left: on ? 25 : 3, width: 24, height: 24, borderRadius: 12, background: '#ededed', transition: 'left .15s' }} />
+      <span aria-hidden="true" style={{ width: 52, height: 30, borderRadius: 10, background: on ? 'var(--in)' : 'var(--line-strong)', position: 'relative' }}>
+        <span style={{ position: 'absolute', top: 3, left: on ? 25 : 3, width: 24, height: 24, borderRadius: 12, background: 'var(--text)', transition: 'left .15s' }} />
       </span>
     </button>
   );

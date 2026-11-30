@@ -21,16 +21,16 @@ type Form = {
   spent: SpentForm[]; delivery: DeliveryForm[];
 };
 
-const IN = '#4cc38a';
-const OUT = '#e5484d';
-const MUTED = '#85858b';
-const LABEL = '#a1a1a6';
-const LINE = '1px solid rgba(237,237,237,0.08)';
+const IN = 'var(--in)';
+const OUT = 'var(--out)';
+const MUTED = 'var(--muted)';
+const LABEL = 'var(--label)';
+const LINE = '1px solid var(--line)';
 const mono: CSSProperties = { fontFamily: 'var(--mono)', fontVariantNumeric: 'tabular-nums' };
 const section: CSSProperties = { borderRadius: 16, padding: '8px 16px', display: 'flex', flexDirection: 'column' };
 const rowStyle: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 };
-const sumRow: CSSProperties = { ...rowStyle, borderTop: LINE, color: '#ededed' };
-const linkBtn: CSSProperties = { minHeight: 44, border: 0, background: 'transparent', color: '#e8a33d', fontSize: 14, padding: 0, textAlign: 'left' };
+const sumRow: CSSProperties = { ...rowStyle, borderTop: LINE, color: 'var(--text)' };
+const linkBtn: CSSProperties = { minHeight: 44, border: 0, background: 'transparent', color: 'var(--accent)', fontSize: 14, padding: 0, textAlign: 'left' };
 
 /** '' counts as 0; anything parseAmount rejects is invalid (null). */
 const cents = (s: string): Cents | null => (s.trim() === '' ? 0 : parseAmount(s));
@@ -148,7 +148,7 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
     return (
       <input aria-label={label} inputMode="decimal" className="field" value={value} placeholder="0"
         onChange={(e) => onChange(e.target.value)}
-        style={{ ...mono, width: 120, height: 40, borderRadius: 8, padding: '0 12px', textAlign: 'right', fontSize: 15, color: opts.auto ? LABEL : '#ededed',
+        style={{ ...mono, width: 120, height: 40, borderRadius: 8, padding: '0 12px', textAlign: 'right', fontSize: 15, color: opts.auto ? LABEL : 'var(--text)',
           borderStyle: opts.auto ? 'dashed' : 'solid', borderColor: bad ? OUT : undefined }} />
     );
   };
@@ -162,18 +162,18 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
   const strip = [4, 3, 2, 1, 0].map((n) => addDays(today, -n));
   const parts: [string, Cents, string][] = [
     [t('cashup.cashPlusSpent'), tot.cashSales + tot.spentTotal, IN],
-    [t('cashup.card'), figures.card, '#a1a1a6'],
+    [t('cashup.card'), figures.card, 'var(--label)'],
     [t('cashup.tickets'), figures.tickets, '#6e6e73'],
-    [t('cashup.delivery'), tot.deliveryTotal, '#e8a33d'],
+    [t('cashup.delivery'), tot.deliveryTotal, 'var(--accent)'],
   ];
   const positive = parts.reduce((s, [, v]) => s + Math.max(0, v), 0);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto', paddingBottom: 200, color: '#ededed' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto', paddingBottom: 200, color: 'var(--text)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <button type="button" onClick={() => { setCashupDay(null); onGo('home'); }} style={{ ...linkBtn, color: LABEL }}>{t('cashup.back')}</button>
         <button type="button" onClick={() => setPicking(!picking)} aria-label={t('cashup.pickDate')}
-          style={{ border: 0, background: 'transparent', color: '#ededed', fontSize: 20, fontWeight: 500, minHeight: 44 }}>
+          style={{ border: 0, background: 'transparent', color: 'var(--text)', fontSize: 20, fontWeight: 500, minHeight: 44 }}>
           {t('cashup.title')} · {dayLabel(date, { day: 'numeric', month: 'short' })}
         </button>
         <span style={{ width: 44 }} />
@@ -181,7 +181,7 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
       {picking && (
         <input type="date" className="field" aria-label={t('cashup.pickDate')} value={date} max={today}
           onChange={(e) => { if (e.target.value) { setDate(e.target.value); setPicking(false); } }}
-          style={{ height: 44, borderRadius: 10, padding: '0 12px', color: '#ededed' }} />
+          style={{ height: 44, borderRadius: 10, padding: '0 12px', color: 'var(--text)' }} />
       )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 4 }}>
         {strip.map((d) => {
@@ -189,7 +189,7 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
           const saved = all.some((r) => r.date === d);
           return (
             <button key={d} type="button" aria-pressed={on} onClick={() => setDate(d)}
-              style={{ minHeight: 48, border: 0, borderRadius: 8, background: on ? '#232325' : '#19191b', color: on ? '#ededed' : MUTED, fontSize: 12,
+              style={{ minHeight: 48, border: 0, borderRadius: 8, background: on ? 'var(--raised)' : 'var(--card)', color: on ? 'var(--text)' : MUTED, fontSize: 12,
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
               {shortDay(d)}
               <i aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 3, background: saved ? IN : 'transparent', border: saved ? 0 : `1px solid ${MUTED}` }} />
@@ -228,7 +228,7 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
             <div style={{ display: 'flex', gap: 8 }}>
               <input aria-label={t('cashup.spentName')} placeholder={t('cashup.spentName')} className="field" value={l.name}
                 onChange={(e) => setSpent(i, { name: e.target.value })}
-                style={{ flex: 1, minWidth: 0, height: 40, borderRadius: 8, padding: '0 12px', color: '#ededed', fontSize: 14 }} />
+                style={{ flex: 1, minWidth: 0, height: 40, borderRadius: 8, padding: '0 12px', color: 'var(--text)', fontSize: 14 }} />
               {field(t('cashup.amount'), l.amount, (v) => setSpent(i, { amount: v }))}
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -276,7 +276,7 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, border: LINE, borderRadius: 10, padding: 12 }}>
           <span style={{ fontSize: 14 }}>{t('cashup.deleteConfirm', { day: shortDay(date) })}</span>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" onClick={() => void remove()} style={{ flex: 1, minHeight: 44, borderRadius: 10, border: 0, background: OUT, color: '#ededed' }}>{t('cashup.deleteYes')}</button>
+            <button type="button" onClick={() => void remove()} style={{ flex: 1, minHeight: 44, borderRadius: 10, border: 0, background: OUT, color: 'var(--text)' }}>{t('cashup.deleteYes')}</button>
             <button type="button" onClick={() => setConfirmDelete(false)} className="glass" style={{ flex: 1, minHeight: 44, borderRadius: 10 }}>{t('cashup.cancel')}</button>
           </div>
         </div>
@@ -294,10 +294,10 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
             {parts.map(([k, v, c]) => <div key={k} style={{ width: `${positive ? (Math.max(0, v) / positive) * 100 : 25}%`, background: c }} />)}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 16px', fontSize: 12, color: LABEL }}>
-            {parts.map(([k, v]) => <span key={k} style={{ display: 'flex', justifyContent: 'space-between' }}>{k}<span style={{ ...mono, color: '#ededed' }}>{fmt(v)}</span></span>)}
+            {parts.map(([k, v]) => <span key={k} style={{ display: 'flex', justifyContent: 'space-between' }}>{k}<span style={{ ...mono, color: 'var(--text)' }}>{fmt(v)}</span></span>)}
           </div>
           <button type="button" disabled={invalid || busy} onClick={() => void save()}
-            style={{ minHeight: 48, borderRadius: 10, border: 0, background: invalid ? '#232325' : '#e8a33d', color: invalid ? MUTED : '#1a1206', fontSize: 16, fontWeight: 500 }}>
+            style={{ minHeight: 48, borderRadius: 10, border: 0, background: invalid ? 'var(--raised)' : 'var(--accent)', color: invalid ? MUTED : 'var(--on-accent)', fontSize: 16, fontWeight: 500 }}>
             {t('cashup.save', { day: shortDay(date) })}
           </button>
         </div>
