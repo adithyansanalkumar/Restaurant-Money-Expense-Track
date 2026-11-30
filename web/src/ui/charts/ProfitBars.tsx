@@ -18,13 +18,13 @@ export function ProfitBars({ data }: { data: Pt[] }) {
   const label = best && worst ? t('chart.profit', { best: `${best.label} ${fmt(best.profit, { sign: true })}`, worst: `${worst.label} ${fmt(worst.profit, { sign: true })}` }) : t('chart.empty');
   return (
     <svg role="img" aria-label={label} width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
-      <line x1="0" x2={W} y1={zero} y2={zero} stroke="rgba(237,237,237,0.12)" strokeWidth="1" />
+      <line x1="0" x2={W} y1={zero} y2={zero} stroke="var(--line-strong)" strokeWidth="1" />
       {data.map((d, i) => {
         const neg = d.profit < 0;
         const h = Math.max(d.profit === 0 ? 0 : 2, Math.abs(d.profit) * unit);
         return (
           <rect key={d.label} data-sign={neg ? 'neg' : 'pos'} x={i * slot + (slot - bw) / 2} width={bw}
-            y={neg ? zero : zero - h} height={h} rx="4" fill={neg ? '#e5484d' : '#4cc38a'}>
+            y={neg ? zero : zero - h} height={h} rx="4" fill={neg ? 'var(--out)' : 'var(--in)'}>
             <title>{`${d.label} ${fmt(d.profit, { sign: true })}`}</title>
           </rect>
         );

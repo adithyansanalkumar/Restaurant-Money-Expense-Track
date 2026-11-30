@@ -15,13 +15,13 @@ import { currencyParts } from './AddEntry';
 
 type Method = Payment['method'];
 const METHODS: Method[] = ['cash', 'card', 'transfer', 'other'];
-const OUT = '#e5484d';
+const OUT = 'var(--out)';
 
 const chip = (on: boolean): CSSProperties => ({
   flex: 'none', minHeight: 44, padding: '0 16px', borderRadius: 16,
-  border: `1px solid ${on ? 'rgba(255,255,255,0.7)' : 'rgba(237,237,237,0.12)'}`,
-  background: on ? 'rgba(237,237,237,0.12)' : 'rgba(255,255,255,0.06)',
-  font: `${on ? 500 : 400} 13px var(--sans)`, color: on ? '#ededed' : '#a1a1a6',
+  border: `1px solid ${on ? 'rgba(255,255,255,0.7)' : 'var(--line-strong)'}`,
+  background: on ? 'var(--line-strong)' : 'rgba(255,255,255,0.06)',
+  font: `${on ? 500 : 400} 13px var(--sans)`, color: on ? 'var(--text)' : 'var(--label)',
 });
 
 export function RecordPayment({ supplier, entries, payments, onDone, onCancel }: {
@@ -75,12 +75,12 @@ export function RecordPayment({ supplier, entries, payments, onDone, onCancel }:
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto', minHeight: 'calc(100vh - 44px)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <button type="button" className="glass" aria-label={t('owe.back')} onClick={onCancel}
-          style={{ width: 44, height: 44, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ededed' }}>
+          style={{ width: 44, height: 44, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text)' }}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
         </button>
         <div style={{ fontSize: 24, fontWeight: 500 }}>{t('pay.title')}</div>
       </div>
-      <div style={{ textAlign: 'center', fontSize: 13, color: '#a1a1a6' }}>
+      <div style={{ textAlign: 'center', fontSize: 13, color: 'var(--label)' }}>
         {owedNow !== null ? t('pay.owes', { supplier: supplier.name, owed: fmt(owedNow) }) : supplier.name}
       </div>
       <AmountInput value={display} onChange={(v) => { setTooMuch(null); setDisplay(v); }} sep={sep} symbol={cur.symbol}
@@ -92,17 +92,17 @@ export function RecordPayment({ supplier, entries, payments, onDone, onCancel }:
           ))}
         </div>
         <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, minHeight: 44 }}>
-          <span style={{ color: '#a1a1a6' }}>{t('pay.date')}</span>
+          <span style={{ color: 'var(--label)' }}>{t('pay.date')}</span>
           <input type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)}
-            style={{ height: 44, borderRadius: 12, padding: '0 12px', font: '500 14px var(--sans)', color: '#ededed' }} />
+            style={{ height: 44, borderRadius: 12, padding: '0 12px', font: '500 14px var(--sans)', color: 'var(--text)' }} />
         </label>
       </Glass>
       <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {tooMuch !== null && <div role="alert" style={{ color: OUT, fontSize: 13, textAlign: 'center' }}>{t('pay.tooMuch', { owed: fmt(tooMuch) })}</div>}
         {failed && <div role="alert" style={{ color: OUT, fontSize: 13, textAlign: 'center' }}>{t('pay.error')}</div>}
         <button type="button" disabled={cents <= 0 || busy} onClick={() => void confirm()} style={{
-          height: 58, borderRadius: 10, border: 0, background: '#ededed',
-          boxShadow: 'none', color: '#141415',
+          height: 58, borderRadius: 10, border: 0, background: 'var(--text)',
+          boxShadow: 'none', color: 'var(--bg)',
           fontSize: 17, fontWeight: 500, opacity: cents <= 0 || busy ? 0.5 : 1,
         }}>{t('pay.confirm')}</button>
       </div>

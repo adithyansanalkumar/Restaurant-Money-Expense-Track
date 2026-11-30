@@ -39,7 +39,7 @@ export function SyncStatus({ style }: { style?: React.CSSProperties }) {
       if (r === 'authNeeded') await go(); else report(r);
     } catch { setFailed(true); } finally { setRetrying(false); }
   };
-  const base: React.CSSProperties = { fontSize: 12, color: '#a1a1a6', ...style };
+  const base: React.CSSProperties = { fontSize: 12, color: 'var(--label)', ...style };
 
   const prompts = <SignInPrompts s={s} onContinue={() => void go()} onReset={() => void go(true)} />;
   if (s.consent || s.switchTo) return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{prompts}</div>;
@@ -50,7 +50,7 @@ export function SyncStatus({ style }: { style?: React.CSSProperties }) {
         <div role="status" style={base}>{t('sync.pending')}</div>
         {failed && <div role="alert" style={{ ...base, color: '#ec7f82' }}>{t('welcome.driveError')}</div>}
         <button type="button" disabled={retrying} onClick={() => void retry()}
-          style={{ ...base, minHeight: 44, border: 0, background: 'transparent', color: '#e8a33d', fontWeight: 500, padding: 0, textAlign: 'left' }}>
+          style={{ ...base, minHeight: 44, border: 0, background: 'transparent', color: 'var(--accent)', fontWeight: 500, padding: 0, textAlign: 'left' }}>
           {t('sync.retry')}
         </button>
       </div>
@@ -59,7 +59,7 @@ export function SyncStatus({ style }: { style?: React.CSSProperties }) {
   if (status === 'authNeeded') {
     return (
       <button type="button" disabled={s.busy} onClick={() => void go()}
-        style={{ ...base, minHeight: 44, border: 0, background: 'transparent', color: '#e8a33d', fontWeight: 500, padding: 0, textAlign: 'left' }}>
+        style={{ ...base, minHeight: 44, border: 0, background: 'transparent', color: 'var(--accent)', fontWeight: 500, padding: 0, textAlign: 'left' }}>
         {t('sync.signIn')}
       </button>
     );

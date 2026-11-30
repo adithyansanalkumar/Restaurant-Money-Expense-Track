@@ -25,7 +25,7 @@ export function TabBar({ current, onGo }: { current: Route; onGo: (r: Route) => 
         style={{
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           alignSelf: 'stretch', minHeight: 44, gap: 4, textDecoration: 'none',
-          color: active ? '#ededed' : '#85858b', fontSize: 11, fontWeight: 500,
+          color: active ? 'var(--text)' : 'var(--muted)', fontSize: 11, fontWeight: 500,
         }}>
         {t.icon}{translate(t.label)}
       </a>
@@ -38,8 +38,8 @@ export function TabBar({ current, onGo }: { current: Route; onGo: (r: Route) => 
       <a href="#/add" aria-label={translate('tab.add')} onClick={click('add')}
         style={{
           justifySelf: 'center', width: 56, height: 44, borderRadius: 10,
-          background: '#e8a33d', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a1206',
+          background: 'var(--accent)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--on-accent)',
         }}>
         {svg(<path d="M12 5v14M5 12h14" />, 20, 2)}
       </a>
