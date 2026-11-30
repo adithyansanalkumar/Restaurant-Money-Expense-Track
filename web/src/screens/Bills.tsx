@@ -7,7 +7,7 @@ import { db } from '../db/db';
 import { restorePhoto } from '../photos/backup';
 import { compressPhoto, deletePhoto, listPhotos, saveAllPhotos, savePhoto } from '../photos/photos';
 import { readBill } from '../ocr/ocr';
-import { getGeminiKey, readBillWithGemini } from '../ocr/gemini';
+import { getGeminiKey, GeminiError, readBillWithGemini } from '../ocr/gemini';
 import { parseReceipt, type ParsedReceipt } from '../ocr/parseReceipt';
 import { t, useLanguage } from '../i18n';
 import { useSettings } from '../settings/store';
@@ -72,7 +72,10 @@ export function Bills({ onGo }: { onGo: (r: Route) => void }) {
       if (shared?.ocrMode === 'gemini' && navigator.onLine !== false) {
         const key = await getGeminiKey().catch(() => null);
         if (key) {
-          try { parsed = await readBillWithGemini(blob, key, suppliers); viaDevice = false; } catch { setNotice(t('bills.geminiFallback')); }
+          try { parsed = await readBillWithGemini(blob, key, suppliers); viaDevice = false; } catch (e) {
+            const why = e instanceof GeminiError ? e.reason : 'other';
+            setNotice(t('bills.geminiFallback', { why: t(`bills.gemini.${why}` as 'bills.gemini.other') }));
+          }
         }
       }
       if (viaDevice) { try { parsed = parseReceipt(await readBill(blob, lang), lang, suppliers); } catch { ocrFailed = true; } }

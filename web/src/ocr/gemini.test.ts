@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { db } from '../db/db';
-import { GEMINI_MODEL, getGeminiKey, readBillWithGemini, setGeminiKey } from './gemini';
+import { GEMINI_MODEL, GeminiError, getGeminiKey, readBillWithGemini, setGeminiKey } from './gemini';
 
 const blob = new Blob(['img'], { type: 'image/jpeg' });
 const reply = (obj: unknown, ok = true, status = 200) =>
@@ -42,6 +42,30 @@ test('HTTP error, bad JSON and network failure all throw', async () => {
   await expect(readBillWithGemini(blob, 'k')).rejects.toThrow();
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network')));
   await expect(readBillWithGemini(blob, 'k')).rejects.toThrow();
+});
+
+const fail = (status: number, text = '') => ({ ok: false, status, text: async () => text, json: async () => ({}) });
+const reason = (p: Promise<unknown>) => p.then(() => 'none', (e: unknown) => (e instanceof GeminiError ? e.reason : 'plain'));
+
+test('each failure says why: wrong key, daily limit, no internet', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail(400, 'API key not valid. Please pass a valid API key.')));
+  expect(await reason(readBillWithGemini(blob, 'k'))).toBe('key');
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail(403, 'PERMISSION_DENIED')));
+  expect(await reason(readBillWithGemini(blob, 'k'))).toBe('key');
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail(429)));
+  expect(await reason(readBillWithGemini(blob, 'k'))).toBe('limit');
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+  expect(await reason(readBillWithGemini(blob, 'k'))).toBe('offline');
+});
+
+test('asks for low thinking, and asks again without it if the model refuses that setting', async () => {
+  const f = vi.fn()
+    .mockResolvedValueOnce(fail(400, 'Unknown name "thinkingLevel"'))
+    .mockImplementationOnce(reply({ incl: '12,00' }));
+  vi.stubGlobal('fetch', f);
+  expect((await readBillWithGemini(blob, 'k')).incl).toBe(1200);
+  expect(JSON.parse(f.mock.calls[0][1].body).generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'low' });
+  expect(JSON.parse(f.mock.calls[1][1].body).generationConfig.thinkingConfig).toBeUndefined();
 });
 
 test('key is stored in device meta', async () => {
