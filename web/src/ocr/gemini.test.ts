@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { db } from '../db/db';
-import { GEMINI_MODEL, GeminiError, getGeminiKey, readBillWithGemini, setGeminiKey } from './gemini';
+import { FALLBACK_MODEL, GEMINI_MODEL, GeminiError, getGeminiKey, readBillWithGemini, setGeminiKey } from './gemini';
 
 const blob = new Blob(['img'], { type: 'image/jpeg' });
 const reply = (obj: unknown, ok = true, status = 200) =>
@@ -84,12 +84,14 @@ test('an answer whose first part is a thought or a bare signature is still read'
   expect((await readBillWithGemini(blob, 'k')).incl).toBe(990);
 });
 
-test('Google busy: tries again, then the previous Flash model; if all fail its own words are kept', async () => {
+test('main model busy: goes straight to the light model; if that fails too, Google\'s own words are kept', async () => {
   const busy = fail(503, JSON.stringify({ error: { message: 'The model is overloaded. Please try again later.' } }));
-  const f = vi.fn().mockResolvedValueOnce(busy).mockResolvedValueOnce(busy).mockImplementationOnce(reply({ incl: '5,00' }));
+  const f = vi.fn().mockResolvedValueOnce(busy).mockImplementationOnce(reply({ incl: '5,00' }));
   vi.stubGlobal('fetch', f);
   expect((await readBillWithGemini(blob, 'k')).incl).toBe(500);
-  expect(f.mock.calls[2][0]).toContain('/models/gemini-2.5-flash:generateContent');
+  expect(f).toHaveBeenCalledTimes(2);
+  expect(f.mock.calls[1][0]).toContain(`/models/${FALLBACK_MODEL}:generateContent`);
+  expect(FALLBACK_MODEL).toBe('gemini-flash-lite-latest');
 
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(busy));
   const err = await readBillWithGemini(blob, 'k').catch((e: GeminiError) => e);

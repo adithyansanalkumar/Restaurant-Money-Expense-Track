@@ -36,8 +36,11 @@ export class GeminiError extends Error {
   constructor(readonly reason: GeminiReason, message: string, readonly detail = '') { super(message); this.name = 'GeminiError'; }
 }
 
-/** Older model the alias can fall back to when Google does not know the newest name. */
-const FALLBACK_MODEL = 'gemini-2.5-flash';
+/**
+ * Used when the main model is busy (503) or unknown (404). An alias, like the main one: pinned versions
+ * get retired for new keys (gemini-2.5-flash already answers 404 to them).
+ */
+export const FALLBACK_MODEL = 'gemini-flash-lite-latest';
 
 /** "503 · The model is overloaded." from an error reply; the bare status when the body is not Google's JSON. */
 function googleMessage(status: number, body: string): string {
@@ -84,10 +87,9 @@ export async function readBillWithGemini(blob: Blob, apiKey: string, suppliers: 
     const retry = async (thinking: boolean, model?: string) => { res = await ask(thinking, model); detail = res.ok ? '' : await res.text().catch(() => ''); };
     // A model behind the alias that does not take thinking levels answers 400: ask again plainly.
     if (res.status === 400 && reasonFor(400, detail) !== 'key') await retry(false);
-    // Google busy (500/503): one more try.
-    if (res.status >= 500) await retry(false);
-    // Model name unknown to this key's API version, or still busy: the previous Flash model.
-    if (res.status === 404 || res.status >= 500) await retry(false, FALLBACK_MODEL);
+    // Main model busy or unknown: the lighter model, which is rarely overloaded and answers in about a second.
+    if (res.status === 404 || res.status >= 500) await retry(true, FALLBACK_MODEL);
+    if (res.status === 400 && reasonFor(400, detail) !== 'key') await retry(false, FALLBACK_MODEL);
     if (!res.ok) throw new GeminiError(reasonFor(res.status, detail), `gemini ${res.status}`, googleMessage(res.status, detail));
     json = await res.json();
   } catch (e) {
