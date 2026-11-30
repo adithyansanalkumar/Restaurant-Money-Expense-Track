@@ -67,22 +67,31 @@ export const cashupRole = (e: Entry): string => (e.cashupId ? e.id.slice(e.cashu
 /** The till part of a cash-up (cash + card + tickets): the day's "Caisse total". */
 export const isTillEntry = (e: Entry): boolean => e.kind === 'income' && ['cash', 'card', 'tickets'].includes(cashupRole(e));
 
+/** "2026-11-30" -> "30/11/26". */
+export const shortDate = (d: ISODate) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}`;
+
 /**
- * For lists only: each cash-up's till entries become one row titled `tillLabel` (summed),
- * and delivery entries are titled by their app. The stored entries are untouched.
+ * For lists only: each cash-up's till entries become one row titled `tillLabel(date)` (summed).
+ * Delivery entries are titled by app, or, with `mergeDelivery`, summed into one row per cash-up.
+ * The stored entries are untouched.
  */
-export function groupCashupRows(entries: Entry[], tillLabel: string): Entry[] {
+export function groupCashupRows(entries: Entry[], tillLabel: (date: ISODate) => string, mergeDelivery = false): Entry[] {
   const out: Entry[] = [];
-  const till = new Map<string, Entry>();
+  const merged = new Map<string, Entry>();
+  const add = (key: string, e: Entry, make: () => Entry) => {
+    const row = merged.get(key);
+    if (row) { row.amountIncl += e.amountIncl; row.updatedAt = Math.max(row.updatedAt, e.updatedAt); return; }
+    const first = make();
+    merged.set(key, first);
+    out.push(first);
+  };
   for (const e of entries) {
+    const role = cashupRole(e);
     if (isTillEntry(e)) {
-      const row = till.get(e.cashupId!);
-      if (row) { row.amountIncl += e.amountIncl; row.updatedAt = Math.max(row.updatedAt, e.updatedAt); continue; }
-      const first: Entry = { ...e, id: `${e.cashupId}:till`, channel: tillLabel, amountExcl: undefined, note: undefined };
-      till.set(e.cashupId!, first);
-      out.push(first);
-    } else if (cashupRole(e).startsWith('delivery:')) {
-      out.push({ ...e, channel: e.note || e.channel, note: undefined });
+      add(`${e.cashupId}:till`, e, () => ({ ...e, id: `${e.cashupId}:till`, channel: tillLabel(e.date), amountExcl: undefined, note: undefined }));
+    } else if (role.startsWith('delivery:')) {
+      if (mergeDelivery) add(`${e.cashupId}:delivery`, e, () => ({ ...e, id: `${e.cashupId}:delivery`, amountExcl: undefined, note: undefined }));
+      else out.push({ ...e, channel: e.note || e.channel, note: undefined });
     } else out.push(e);
   }
   return out;

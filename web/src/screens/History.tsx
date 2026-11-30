@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Glass } from '../ui/Glass';
 import type { Route } from '../ui/router';
 import { setEditing } from '../ui/editing';
-import { groupCashupRows } from '../domain/cashup';
+import { groupCashupRows, shortDate } from '../domain/cashup';
 import { setCashupDay } from '../ui/cashupDay';
 import { useMoney } from '../ui/useMoney';
 import { shownAmount } from '../domain/totals';
@@ -39,7 +39,7 @@ export function History({ onGo }: { onGo: (r: Route) => void }) {
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return groupCashupRows(entries, t('cashup.till'))
+    return groupCashupRows(entries, (d) => t('cashup.tillRow', { date: shortDate(d) }))
       .filter((e) => !q || title(e).toLowerCase().includes(q) || (e.note ?? '').toLowerCase().includes(q))
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.updatedAt - a.updatedAt));
     // eslint-disable-next-line react-hooks/exhaustive-deps
