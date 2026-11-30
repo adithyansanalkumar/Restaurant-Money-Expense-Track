@@ -74,7 +74,8 @@ export function Bills({ onGo }: { onGo: (r: Route) => void }) {
         if (key) {
           try { parsed = await readBillWithGemini(blob, key, suppliers); viaDevice = false; } catch (e) {
             const why = e instanceof GeminiError ? e.reason : 'other';
-            setNotice(t('bills.geminiFallback', { why: t(`bills.gemini.${why}` as 'bills.gemini.other') }));
+            const detail = e instanceof GeminiError && e.detail ? `: ${e.detail}` : '';
+            setNotice(t('bills.geminiFallback', { why: t(`bills.gemini.${why}` as 'bills.gemini.other') + (why === 'other' ? detail : '') }));
           }
         }
       }

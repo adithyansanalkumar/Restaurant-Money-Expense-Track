@@ -76,3 +76,30 @@ test('key is stored in device meta', async () => {
   await setGeminiKey('');
   expect(await getGeminiKey()).toBeNull();
 });
+
+test('an answer whose first part is a thought or a bare signature is still read', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [
+    { thought: true, text: 'looking at the total' }, { thoughtSignature: 'abc' }, { text: '```json\n{"incl":"9,90"}\n```' },
+  ] } }] }) }));
+  expect((await readBillWithGemini(blob, 'k')).incl).toBe(990);
+});
+
+test('Google busy: tries again, then the previous Flash model; if all fail its own words are kept', async () => {
+  const busy = fail(503, JSON.stringify({ error: { message: 'The model is overloaded. Please try again later.' } }));
+  const f = vi.fn().mockResolvedValueOnce(busy).mockResolvedValueOnce(busy).mockImplementationOnce(reply({ incl: '5,00' }));
+  vi.stubGlobal('fetch', f);
+  expect((await readBillWithGemini(blob, 'k')).incl).toBe(500);
+  expect(f.mock.calls[2][0]).toContain('/models/gemini-2.5-flash:generateContent');
+
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(busy));
+  const err = await readBillWithGemini(blob, 'k').catch((e: GeminiError) => e);
+  expect(err).toBeInstanceOf(GeminiError);
+  expect((err as GeminiError).reason).toBe('other');
+  expect((err as GeminiError).detail).toBe('503 · The model is overloaded. Please try again later.');
+});
+
+test('an empty answer says why instead of a bare failure', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ candidates: [{ finishReason: 'SAFETY', content: { parts: [] } }] }) }));
+  const err = (await readBillWithGemini(blob, 'k').catch((e: GeminiError) => e)) as GeminiError;
+  expect(err.detail).toBe('no answer (SAFETY)');
+});

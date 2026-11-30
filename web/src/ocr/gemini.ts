@@ -32,7 +32,18 @@ const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 /** Why Google AI could not read a bill, so the owner can tell a wrong key from a slow network. */
 export type GeminiReason = 'key' | 'limit' | 'slow' | 'offline' | 'other';
 export class GeminiError extends Error {
-  constructor(readonly reason: GeminiReason, message: string) { super(message); this.name = 'GeminiError'; }
+  /** `detail`: Google's own words (or what went wrong with its answer), shown to the owner for 'other'. */
+  constructor(readonly reason: GeminiReason, message: string, readonly detail = '') { super(message); this.name = 'GeminiError'; }
+}
+
+/** Older model the alias can fall back to when Google does not know the newest name. */
+const FALLBACK_MODEL = 'gemini-2.5-flash';
+
+/** "503 · The model is overloaded." from an error reply; the bare status when the body is not Google's JSON. */
+function googleMessage(status: number, body: string): string {
+  let msg = '';
+  try { msg = String((JSON.parse(body) as { error?: { message?: unknown } }).error?.message ?? ''); } catch { /* not JSON */ }
+  return `${status}${msg ? ` · ${msg.slice(0, 120)}` : ''}`;
 }
 
 function reasonFor(status: number, text: string): GeminiReason {
@@ -52,7 +63,7 @@ export async function readBillWithGemini(blob: Blob, apiKey: string, suppliers: 
       shop: { type: 'STRING' }, date: { type: 'STRING' }, incl: { type: 'STRING' }, excl: { type: 'STRING' }, tax: { type: 'STRING' },
     } },
   };
-  const ask = (thinking: boolean) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+  const ask = (thinking: boolean, model = GEMINI_MODEL) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     signal: ctl.signal,
@@ -65,16 +76,19 @@ export async function readBillWithGemini(blob: Blob, apiKey: string, suppliers: 
       generationConfig: thinking ? { ...generationConfig, thinkingConfig: { thinkingLevel: 'low' } } : generationConfig,
     }),
   });
-  let json: { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+  type Reply = { candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+  let json: Reply;
   try {
     let res = await ask(true);
     let detail = res.ok ? '' : await res.text().catch(() => '');
+    const retry = async (thinking: boolean, model?: string) => { res = await ask(thinking, model); detail = res.ok ? '' : await res.text().catch(() => ''); };
     // A model behind the alias that does not take thinking levels answers 400: ask again plainly.
-    if (res.status === 400 && reasonFor(400, detail) !== 'key') {
-      res = await ask(false);
-      detail = res.ok ? '' : await res.text().catch(() => '');
-    }
-    if (!res.ok) throw new GeminiError(reasonFor(res.status, detail), `gemini ${res.status}`);
+    if (res.status === 400 && reasonFor(400, detail) !== 'key') await retry(false);
+    // Google busy (500/503): one more try.
+    if (res.status >= 500) await retry(false);
+    // Model name unknown to this key's API version, or still busy: the previous Flash model.
+    if (res.status === 404 || res.status >= 500) await retry(false, FALLBACK_MODEL);
+    if (!res.ok) throw new GeminiError(reasonFor(res.status, detail), `gemini ${res.status}`, googleMessage(res.status, detail));
     json = await res.json();
   } catch (e) {
     if (e instanceof GeminiError) throw e;
@@ -82,10 +96,14 @@ export async function readBillWithGemini(blob: Blob, apiKey: string, suppliers: 
     throw new GeminiError('offline', `gemini: ${e instanceof Error ? e.message : 'network'}`);
   } finally { clearTimeout(timer); }
 
-  const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (typeof text !== 'string') throw new Error('gemini: empty');
-  const o = JSON.parse(text) as Record<string, unknown>;
-  if (!o || typeof o !== 'object') throw new Error('gemini: bad json');
+  // Newer models can put a thought part or a signature-only part first: use every plain text part.
+  const cand = json.candidates?.[0];
+  const text = (cand?.content?.parts ?? []).filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').trim()
+    .replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  if (!text) throw new GeminiError('other', 'gemini: empty', `no answer${cand?.finishReason ? ` (${cand.finishReason})` : ''}`);
+  let o: Record<string, unknown>;
+  try { o = JSON.parse(text) as Record<string, unknown>; } catch { throw new GeminiError('other', 'gemini: bad json', 'unreadable answer'); }
+  if (!o || typeof o !== 'object') throw new GeminiError('other', 'gemini: bad json', 'unreadable answer');
 
   const out: ParsedReceipt = {};
   const shop = str(o.shop);
