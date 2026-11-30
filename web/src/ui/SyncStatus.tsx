@@ -39,7 +39,7 @@ export function SyncStatus({ style }: { style?: React.CSSProperties }) {
       if (r === 'authNeeded') await go(); else report(r);
     } catch { setFailed(true); } finally { setRetrying(false); }
   };
-  const base: React.CSSProperties = { fontSize: 12, color: '#C6D8E6', ...style };
+  const base: React.CSSProperties = { fontSize: 12, color: '#a1a1a6', ...style };
 
   const prompts = <SignInPrompts s={s} onContinue={() => void go()} onReset={() => void go(true)} />;
   if (s.consent || s.switchTo) return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{prompts}</div>;
@@ -48,9 +48,9 @@ export function SyncStatus({ style }: { style?: React.CSSProperties }) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div role="status" style={base}>{t('sync.pending')}</div>
-        {failed && <div role="alert" style={{ ...base, color: '#FFB4B4' }}>{t('welcome.driveError')}</div>}
+        {failed && <div role="alert" style={{ ...base, color: '#ec7f82' }}>{t('welcome.driveError')}</div>}
         <button type="button" disabled={retrying} onClick={() => void retry()}
-          style={{ ...base, minHeight: 44, border: 0, background: 'transparent', color: '#8FD8F2', fontWeight: 600, padding: 0, textAlign: 'left' }}>
+          style={{ ...base, minHeight: 44, border: 0, background: 'transparent', color: '#e8a33d', fontWeight: 500, padding: 0, textAlign: 'left' }}>
           {t('sync.retry')}
         </button>
       </div>
@@ -59,14 +59,14 @@ export function SyncStatus({ style }: { style?: React.CSSProperties }) {
   if (status === 'authNeeded') {
     return (
       <button type="button" disabled={s.busy} onClick={() => void go()}
-        style={{ ...base, minHeight: 44, border: 0, background: 'transparent', color: '#8FD8F2', fontWeight: 600, padding: 0, textAlign: 'left' }}>
+        style={{ ...base, minHeight: 44, border: 0, background: 'transparent', color: '#e8a33d', fontWeight: 500, padding: 0, textAlign: 'left' }}>
         {t('sync.signIn')}
       </button>
     );
   }
   if (status === 'ok' && at) return <div role="status" style={base}>{t('sync.synced', { time: when(at, lang) })}</div>;
   if (status === 'offline') return <div role="status" style={base}>{t('sync.offline')}</div>;
-  if (status === 'error' && code === 'sharedGone') return <div role="alert" style={{ ...base, color: '#FFB4B4' }}>{t('sync.sharedGone')}</div>;
-  if (status === 'error') return <div role="status" style={{ ...base, color: '#FFB4B4' }}>{t('sync.error')}</div>;
+  if (status === 'error' && code === 'sharedGone') return <div role="alert" style={{ ...base, color: '#ec7f82' }}>{t('sync.sharedGone')}</div>;
+  if (status === 'error') return <div role="status" style={{ ...base, color: '#ec7f82' }}>{t('sync.error')}</div>;
   return null;
 }

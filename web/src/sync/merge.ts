@@ -1,4 +1,4 @@
-import type { Base, Category, Entry, Payment, SharedSettings, Supplier } from '../domain/types';
+import type { Base, CashUp, Category, Entry, Payment, SharedSettings, Supplier } from '../domain/types';
 
 export type Ledger = {
   schema: 1;
@@ -7,12 +7,19 @@ export type Ledger = {
   suppliers: Supplier[];
   categories: Category[];
   settings: SharedSettings[];
+  cashups: CashUp[];
 };
 
-export const LEDGER_TABLES = ['entries', 'payments', 'suppliers', 'categories', 'settings'] as const;
+export const LEDGER_TABLES = ['entries', 'payments', 'suppliers', 'categories', 'settings', 'cashups'] as const;
 export type LedgerTable = (typeof LEDGER_TABLES)[number];
 
-export const emptyLedger = (): Ledger => ({ schema: 1, entries: [], payments: [], suppliers: [], categories: [], settings: [] });
+export const emptyLedger = (): Ledger => ({ schema: 1, entries: [], payments: [], suppliers: [], categories: [], settings: [], cashups: [] });
+
+/** Top-level keys this build does not know (a table added by a newer app version): carried through untouched. */
+function unknownKeys(l: Ledger): Record<string, unknown> {
+  const known = new Set<string>(['schema', ...LEDGER_TABLES]);
+  return Object.fromEntries(Object.entries(l).filter(([k]) => !known.has(k)));
+}
 
 /** JSON with object keys sorted, so equal records always compare equal. */
 export function canonical(v: unknown): string {
@@ -46,12 +53,15 @@ function mergeTable<T extends Base>(a: T[], b: T[]): T[] {
 /** Per table, per id: the winning record (tombstones are kept). Commutative, idempotent, sorted by id. */
 export function merge(a: Ledger, b: Ledger): Ledger {
   return {
+    ...unknownKeys(a),
+    ...unknownKeys(b),
     schema: 1,
     entries: mergeTable(a.entries, b.entries),
     payments: mergeTable(a.payments, b.payments),
     suppliers: mergeTable(a.suppliers, b.suppliers),
     categories: mergeTable(a.categories, b.categories),
     settings: mergeTable(a.settings, b.settings),
+    cashups: mergeTable(a.cashups ?? [], b.cashups ?? []),
   };
 }
 
@@ -64,7 +74,7 @@ export function parseLedger(data: unknown): Ledger {
   if (!data || typeof data !== 'object') throw new LedgerFormatError('ledger.json is not an object');
   const d = data as Record<string, unknown>;
   if (d.schema !== 1) throw new LedgerFormatError(`Unsupported ledger schema: ${String(d.schema)}`);
-  const out = emptyLedger() as unknown as Record<LedgerTable, Base[]>;
+  const out = { ...d, ...emptyLedger() } as unknown as Record<LedgerTable, Base[]>;
   for (const t of LEDGER_TABLES) {
     const rows = d[t] ?? [];
     if (!Array.isArray(rows)) throw new LedgerFormatError(`ledger.json: ${t} is not a list`);

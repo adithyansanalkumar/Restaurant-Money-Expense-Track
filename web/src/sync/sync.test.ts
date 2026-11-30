@@ -65,7 +65,7 @@ import { AuthNeeded, Offline } from './auth';
 import { _pendingSync, _retryDelay, checkBeforeReset, getSyncState, resetLedgerState, setLedgerRef, resetPhone, scheduleSync, startSync, stopSync, syncFresh, syncNow } from './sync';
 import { signOut } from './auth';
 
-const empty = (): Ledger => ({ schema: 1, entries: [], payments: [], suppliers: [], categories: [], settings: [] });
+const empty = (): Ledger => ({ schema: 1, entries: [], payments: [], suppliers: [], categories: [], settings: [], cashups: [] });
 const entry = (p: Partial<Entry>): Entry => ({
   id: 'X', updatedAt: 1, deviceId: 'phoneB', deleted: false, kind: 'expense', date: '2026-11-01', amountIncl: 1000,
   categoryId: 'c', method: 'cash', createdBy: 'b', ...p,

@@ -13,10 +13,10 @@ export function AmountInput({ value, onChange, sep, symbol, symbolBefore, color,
   color: string;
   label: string;
 }) {
-  const big = { fontFamily: "'Inter Tight', sans-serif", fontSize: 58, fontWeight: 800, letterSpacing: -1.5, lineHeight: 1.05, color } as const;
+  const big = { fontSize: 58, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color } as const;
   const sym = <span aria-hidden="true" style={big}>{symbol}</span>;
   return (
-    <label data-testid="amount" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 6, cursor: 'text', minHeight: 64 }}>
+    <label data-testid="amount" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8, cursor: 'text', minHeight: 64 }}>
       {symbolBefore && sym}
       <input
         type="text"

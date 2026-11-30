@@ -1,52 +1,68 @@
+/* Graphite ramp, one ember accent, toned money colours. From the unslop pass (unslop by @heydamir, CC BY 4.0). */
 :root {
-  --navy: #1B365D;
-  --blue: #005A9C;
-  --sky: #60C1E5;
-  --pale: #A0E0EF;
-  --in: #6FE3A0;
-  --out: #FF8E8E;
-  --text: #FFFFFF;
-  --label: #C6D8E6;
-  --scene: linear-gradient(180deg, #14305A 0%, #0A1B33 100%);
+  --deep: #0f0f10;
+  --bg: #141415;
+  --card: #19191b;
+  --raised: #232325;
+  --line: rgba(237,237,237,.08);
+  --text: #ededed;
+  --label: #a1a1a6;
+  --muted: #85858b;
+  --accent: #e8a33d;
+  --in: #4cc38a;
+  --out: #e5484d;
+  --sans: 'Instrument Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --ease: cubic-bezier(.22,1,.36,1);
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body, #root { min-height: 100%; }
 body {
   margin: 0;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--sans);
   color: var(--text);
-  background: #0A1B33;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
 }
-a { color: #8FD8F2; }
-a:hover { color: #FFFFFF; }
+a { color: var(--accent); }
+a:hover { color: var(--text); }
 button { font: inherit; color: inherit; cursor: pointer; }
+button, a, input, select { transition: background-color 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease), transform 120ms var(--ease); }
+button:active:not(:disabled) { transform: scale(.98); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.scene{background:radial-gradient(120% 60% at 0% 0%,rgba(96,193,229,.70) 0,rgba(96,193,229,0) 55%),radial-gradient(90% 55% at 100% 42%,rgba(0,90,156,.95) 0,rgba(0,90,156,0) 62%),radial-gradient(80% 45% at 5% 100%,rgba(160,224,239,.40) 0,rgba(160,224,239,0) 60%),linear-gradient(180deg,#14305A 0%,#0A1B33 100%)}
-.glass{background:linear-gradient(155deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.06) 100%);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.06),0 18px 40px rgba(2,10,24,.40)}
-.glass-bar{background:linear-gradient(155deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.10) 100%);-webkit-backdrop-filter:blur(36px) saturate(200%);backdrop-filter:blur(36px) saturate(200%);border:1px solid rgba(255,255,255,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 20px 44px rgba(2,10,24,.5)}
-.key{background:linear-gradient(160deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.06) 100%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.45);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.scene { background: var(--bg); }
+.glass { background: var(--card); border: 1px solid var(--line); }
+.glass-bar { background: var(--deep); border: 1px solid var(--line); }
+.key { background: var(--raised); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+button.glass:hover:not(:disabled) { background: #1e1e20; }
 
-@supports not (backdrop-filter: blur(1px)) {
-  @supports not (-webkit-backdrop-filter: blur(1px)) {
-    .glass, .glass-bar, .key { background: rgba(255,255,255,.14); }
-  }
-}
-
-.app-shell { min-height: 100vh; position: relative; padding: 22px 18px 120px; }
+.app-shell { min-height: 100vh; position: relative; padding: 24px 16px 112px; }
 .coming-soon { color: var(--label); font-size: 14px; padding: 24px 0; text-align: center; }
 .tab-bar {
-  position: fixed; left: 16px; right: 16px; bottom: calc(22px + env(safe-area-inset-bottom));
-  height: 68px; border-radius: 34px; display: grid;
+  position: fixed; left: 0; right: 0; bottom: 0;
+  height: calc(72px + env(safe-area-inset-bottom)); padding: 0 8px env(safe-area-inset-bottom);
+  border-width: 1px 0 0; display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center;
-  max-width: 520px; margin: 0 auto;
 }
+.tab-bar > * { max-width: 120px; justify-self: center; width: 100%; }
 
-.field { background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 2px rgba(0,0,0,.25); }
-.field option { color: #1B365D; }
+.field { background: var(--deep); border: 1px solid var(--line); }
+.field option { color: var(--text); background: var(--card); }
+
+/* Receipt signature: the torn edge of a till slip, only on things that are bills. */
+.receipt { width: 40px; height: 52px; flex: none; position: relative; transform: rotate(-4deg); filter: drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
+.receipt-slip { position: absolute; inset: 0 0 6px; background: linear-gradient(180deg, #f7f4ec, #ebe5d8); border-radius: 2px 2px 0 0; padding: 8px 6px; display: flex; flex-direction: column; gap: 4px; }
+.receipt-slip i { display: block; height: 2px; background: rgba(58,54,47,.45); border-radius: 1px; }
+.receipt-slip i:nth-child(even) { width: 60%; }
+.receipt-slip i:last-child { margin-top: auto; height: 3px; width: 100%; background: #3a362f; }
+.receipt-edge { position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: linear-gradient(135deg, #ebe5d8 33%, transparent 33%) 0 0 / 6px 6px repeat-x, linear-gradient(225deg, #ebe5d8 33%, transparent 33%) 0 0 / 6px 6px repeat-x; }
 
 @keyframes pin-shake { 0%,100% { transform: translateX(0) } 20%,60% { transform: translateX(-8px) } 40%,80% { transform: translateX(8px) } }
 .pin-shake { animation: pin-shake .35s ease-in-out; }
-@media (prefers-reduced-motion: reduce) { .pin-shake { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pin-shake { animation: none; } * { transition: none !important; } }
 
 /* Big amount field: the "0" placeholder keeps the amount colour, just dimmer */
 [data-testid="amount"] input::placeholder { color: inherit; opacity: 0.45; }

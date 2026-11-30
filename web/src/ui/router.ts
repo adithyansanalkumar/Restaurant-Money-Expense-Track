@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 
 export type Route =
   | 'home' | 'bills' | 'add' | 'reports' | 'settings'
-  | 'history' | 'owe' | 'setup' | 'lock' | 'join';
+  | 'history' | 'owe' | 'setup' | 'lock' | 'join' | 'cashup';
 
 const ROUTES: readonly Route[] = [
-  'home', 'bills', 'add', 'reports', 'settings', 'history', 'owe', 'setup', 'lock', 'join',
+  'home', 'bills', 'add', 'reports', 'settings', 'history', 'owe', 'setup', 'lock', 'join', 'cashup',
 ];
 
 export function parseRoute(hash: string): Route {

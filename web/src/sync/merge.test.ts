@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyLedger, merge, type Ledger } from './merge';
+import { emptyLedger, merge, parseLedger, type Ledger } from './merge';
 import type { Entry, Supplier } from '../domain/types';
 
 const TABLES = ['entries', 'payments', 'suppliers', 'categories', 'settings'] as const;
@@ -80,5 +80,30 @@ describe('merge', () => {
     expect(m.suppliers[0].deleted).toBe(true);
     expect(m.entries.map((e) => e.id)).toEqual(['e1']);
     expect(m.schema).toBe(1);
+  });
+});
+
+describe('cashups table and unknown keys', () => {
+  const base = { schema: 1, entries: [], payments: [], suppliers: [], categories: [], settings: [] };
+  const row = { id: 'cashup:2026-11-30', updatedAt: 5, deviceId: 'A', deleted: false, date: '2026-11-30' };
+
+  it('a ledger without cashups parses with an empty list', () => {
+    expect(parseLedger(base).cashups).toEqual([]);
+  });
+
+  it('keeps cashups and unknown top-level keys', () => {
+    const l = parseLedger({ ...base, cashups: [row], futureThing: [1] }) as Ledger & Record<string, unknown>;
+    expect(l.cashups).toEqual([row]);
+    expect(l.futureThing).toEqual([1]);
+  });
+
+  it('merge keeps the newer cash-up and the unknown keys of both sides', () => {
+    const a = parseLedger({ ...base, cashups: [row], fromA: 1 });
+    const b = parseLedger({ ...base, cashups: [{ ...row, updatedAt: 9, deviceId: 'B' }], fromB: 2 });
+    const m = merge(a, b) as Ledger & Record<string, unknown>;
+    expect(m.cashups).toHaveLength(1);
+    expect(m.cashups[0].updatedAt).toBe(9);
+    expect(m.fromA).toBe(1);
+    expect(m.fromB).toBe(2);
   });
 });

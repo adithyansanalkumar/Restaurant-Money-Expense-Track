@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { db } from '../db/db';
 import { setLanguage } from '../i18n';
 import { put, seedDefaults } from '../db/repo';
@@ -58,4 +58,18 @@ test('Reports reloads when the sync revision changes', async () => {
   rev.n = 1;
   rerender(<Reports />);
   await waitFor(() => expect(screen.getByTestId('range-profit').textContent).not.toBe(before));
+});
+
+test('a sync landing while the owner types does not wipe the cash-up sheet', async () => {
+  const { CashUp } = await import('./CashUp');
+  const { setCashupDay } = await import('../ui/cashupDay');
+  setCashupDay('2026-11-30');
+  const { rerender } = render(<CashUp onGo={vi.fn()} />);
+  const notes = await screen.findByLabelText('Notes');
+  fireEvent.change(notes, { target: { value: '300' } });
+  await addEntry({ date: '2026-11-29' });
+  rev.n = 1;
+  rerender(<CashUp onGo={vi.fn()} />);
+  await new Promise((r) => setTimeout(r, 50));
+  expect((screen.getByLabelText('Notes') as HTMLInputElement).value).toBe('300');
 });

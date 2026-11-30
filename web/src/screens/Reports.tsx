@@ -17,10 +17,10 @@ import { isAdoptPending, useSyncStatus } from '../sync/sync';
 type Preset = '3M' | '6M' | '1Y' | 'custom';
 const PRESETS: Preset[] = ['3M', '6M', '1Y', 'custom'];
 const MONTHS: Record<'3M' | '6M' | '1Y', number> = { '3M': 3, '6M': 6, '1Y': 12 };
-const COLORS = ['#8FD8F2', '#2E8FD0', '#DDF2FB', '#5A7BA6', '#B8C7D6'];
-const IN = '#6FE3A0';
-const OUT = '#FF8E8E';
-const field: CSSProperties = { minHeight: 44, borderRadius: 14, border: '1px solid rgba(255,255,255,0.24)', background: 'rgba(255,255,255,0.12)', color: '#FFFFFF', padding: '0 10px', font: '500 14px Inter, sans-serif' };
+const COLORS = ['#e8a33d', '#cfcfd3', '#a1a1a6', '#6e6e73', '#4a4a4f'];
+const IN = '#4cc38a';
+const OUT = '#e5484d';
+const field: CSSProperties = { minHeight: 44, borderRadius: 10, border: '1px solid rgba(237,237,237,0.12)', background: 'rgba(237,237,237,0.08)', color: '#ededed', padding: '0 12px', font: '500 14px var(--sans)' };
 
 /** First day of the month that is `back` months before the month of `today`. */
 function monthsBack(today: ISODate, back: number): ISODate {
@@ -108,90 +108,90 @@ export function Reports() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 520, margin: '0 auto' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <h1 style={{ margin: 0, fontFamily: "'Inter Tight', sans-serif", fontSize: 28, fontWeight: 800 }}>{t('reports.title')}</h1>
-        <div className="glass" role="group" aria-label={t('reports.range')} style={{ display: 'flex', padding: 3, borderRadius: 24 }}>
+        <h1 style={{ margin: 0, fontSize: 28, fontWeight: 500 }}>{t('reports.title')}</h1>
+        <div className="glass" role="group" aria-label={t('reports.range')} style={{ display: 'flex', padding: 3, borderRadius: 16 }}>
           {PRESETS.map((p) => (
             <button key={p} type="button" aria-pressed={preset === p} onClick={() => setPreset(p)} style={{
-              minHeight: 44, minWidth: 44, padding: '0 10px', border: 0, borderRadius: 21, background: preset === p ? '#FFFFFF' : 'transparent',
-              font: `${preset === p ? 700 : 500} 12px Inter, sans-serif`, color: preset === p ? '#1B365D' : '#DCE8F1',
+              minHeight: 44, minWidth: 44, padding: '0 12px', border: 0, borderRadius: 21, background: preset === p ? '#ededed' : 'transparent',
+              font: `${preset === p ? 500 : 400} 12px var(--sans)`, color: preset === p ? '#141415' : '#a1a1a6',
             }}>{labels[p]}</button>
           ))}
         </div>
       </div>
 
       {preset === 'custom' && (
-        <div style={{ display: 'flex', gap: 10 }}>
-          <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#C6D8E6' }}>{t('reports.from')}
+        <div style={{ display: 'flex', gap: 8 }}>
+          <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#a1a1a6' }}>{t('reports.from')}
             <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} style={field} />
           </label>
-          <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#C6D8E6' }}>{t('reports.to')}
+          <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: '#a1a1a6' }}>{t('reports.to')}
             <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} style={field} />
           </label>
         </div>
       )}
 
-      <Glass style={{ borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <Glass style={{ borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 13, color: '#C6D8E6', fontWeight: 600 }}>{t('reports.profit', { range: rangeLabel })}</span>
-          <span data-testid="range-profit" style={{ fontFamily: "'Inter Tight', sans-serif", fontSize: 34, fontWeight: 800, letterSpacing: -0.8, color: sum.profit < 0 ? OUT : '#FFFFFF' }}>{fmt(sum.profit, { sign: true })}</span>
+          <span style={{ fontSize: 13, color: '#a1a1a6', fontWeight: 500 }}>{t('reports.profit', { range: rangeLabel })}</span>
+          <span data-testid="range-profit" style={{ fontSize: 34, fontWeight: 500, color: sum.profit < 0 ? OUT : '#ededed' }}>{fmt(sum.profit, { sign: true })}</span>
         </div>
         <ProfitBars data={data} />
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#B3C8D9' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#85858b' }}>
           {data.map((d) => <span key={d.label}>{monthFmt(d.label + '-01', { month: 'short' })}</span>)}
         </div>
         {mostlyFallback(sum, view) ? (
-          <div role="note" style={{ fontSize: 13, fontWeight: 600, color: '#FFE3A3', background: 'rgba(255,200,90,0.14)', border: '1px solid rgba(255,200,90,0.4)', borderRadius: 14, padding: '8px 12px' }}>{t('tax.mostlyIncl')}</div>
+          <div role="note" style={{ fontSize: 13, fontWeight: 500, color: '#e8a33d', background: 'rgba(232,163,61,0.14)', border: '1px solid rgba(232,163,61,0.4)', borderRadius: 10, padding: '8px 12px' }}>{t('tax.mostlyIncl')}</div>
         ) : sum.fallbackCount > 0 && (
-          <div style={{ fontSize: 12, color: '#C6D8E6' }}>
+          <div style={{ fontSize: 12, color: '#a1a1a6' }}>
             {sum.fallbackCount === 1 ? t('home.fallbackNoteOne') : t('home.fallbackNote', { n: sum.fallbackCount })}
           </div>
         )}
       </Glass>
 
-      <Glass style={{ borderRadius: 28, padding: 16, display: 'flex', alignItems: 'center', gap: 16 }}>
+      <Glass style={{ borderRadius: 16, padding: 16, display: 'flex', alignItems: 'center', gap: 16 }}>
         <div style={{ flex: 'none' }}>
           <Donut slices={slices} centerLabel={t('reports.moneyOut')} centerValue={fmt(sum.out)} />
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12 }}>
-          {slices.length === 0 && <span style={{ color: '#A9BED0' }}>{t('reports.noSpending')}</span>}
+          {slices.length === 0 && <span style={{ color: '#85858b' }}>{t('reports.noSpending')}</span>}
           {slices.map((s) => (
             <div key={s.key} data-testid="legend-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: s.color }} />
               <span style={{ flex: 1 }}>{s.label}</span>
-              <span style={{ fontWeight: 700 }}>{Math.round((s.cents / totalSlices) * 100)}%</span>
+              <span style={{ fontWeight: 500 }}>{Math.round((s.cents / totalSlices) * 100)}%</span>
             </div>
           ))}
         </div>
       </Glass>
 
       {supplierRows.length > 0 && (
-        <Glass as="section" aria-label={t('reports.bySupplier')} style={{ borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <h2 style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#C6D8E6' }}>{t('reports.bySupplier')}</h2>
+        <Glass as="section" aria-label={t('reports.bySupplier')} style={{ borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <h2 style={{ margin: 0, fontSize: 13, fontWeight: 500, color: '#a1a1a6' }}>{t('reports.bySupplier')}</h2>
           {supplierRows.map((r) => (
             <div key={r.key} data-testid="supplier-row" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, minHeight: 28 }}>
               <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
-              <span style={{ fontWeight: 600 }}>{fmt(r.cents)}</span>
-              <span style={{ width: 40, textAlign: 'right', fontWeight: 700, color: '#C6D8E6' }}>{sum.out ? Math.round((r.cents / sum.out) * 100) : 0}%</span>
+              <span style={{ fontWeight: 500 }}>{fmt(r.cents)}</span>
+              <span style={{ width: 40, textAlign: 'right', fontWeight: 500, color: '#a1a1a6' }}>{sum.out ? Math.round((r.cents / sum.out) * 100) : 0}%</span>
             </div>
           ))}
         </Glass>
       )}
 
-      <Glass style={{ borderRadius: 22, padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: '#C6D8E6' }}>{t('reports.cashOut')}</span>
-        <span data-testid="cash-out" style={{ fontSize: 17, fontWeight: 700, color: OUT }}>{fmt(cash)}</span>
+      <Glass style={{ borderRadius: 16, padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontSize: 13, fontWeight: 500, color: '#a1a1a6' }}>{t('reports.cashOut')}</span>
+        <span data-testid="cash-out" style={{ fontSize: 17, fontWeight: 500, color: OUT }}>{fmt(cash)}</span>
       </Glass>
 
       <button type="button" className="glass" disabled={busy || !valid} onClick={() => void doExport()} style={{
-        minHeight: 56, borderRadius: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-        font: '700 16px Inter, sans-serif', color: '#FFFFFF', borderColor: 'rgba(111,227,160,0.6)',
+        minHeight: 56, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+        font: '500 16px var(--sans)', color: '#ededed', borderColor: 'rgba(76,195,138,0.6)',
       }}>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={IN} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z" /><path d="M4 10h16M10 4v16" /></svg>
         {busy ? t('reports.exporting') : t('reports.export')}
       </button>
-      <div role="status" style={{ minHeight: 18, textAlign: 'center', fontSize: 13, color: '#C6D8E6' }}>{message}</div>
+      <div role="status" style={{ minHeight: 18, textAlign: 'center', fontSize: 13, color: '#a1a1a6' }}>{message}</div>
     </div>
   );
 }

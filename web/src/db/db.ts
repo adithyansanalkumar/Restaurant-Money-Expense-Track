@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { Category, Entry, Payment, SharedSettings, Supplier } from '../domain/types';
+import type { CashUp, Category, Entry, Payment, SharedSettings, Supplier } from '../domain/types';
 
 export interface PhotoRow { id: string; blob: Blob; createdAt: number; backedUp: boolean }
 export interface MetaRow { key: string; value: unknown }
@@ -10,6 +10,7 @@ export class RestoDB extends Dexie {
   suppliers!: Table<Supplier, string>;
   categories!: Table<Category, string>;
   settings!: Table<SharedSettings, string>;
+  cashups!: Table<CashUp, string>;
   photos!: Table<PhotoRow, string>;
   meta!: Table<MetaRow, string>;
 
@@ -24,6 +25,7 @@ export class RestoDB extends Dexie {
       photos: 'id, createdAt',
       meta: 'key',
     });
+    this.version(2).stores({ cashups: 'id, updatedAt, date' });
     this.on('ready', () => {
       try {
         void navigator.storage?.persist?.()?.catch?.(() => {});

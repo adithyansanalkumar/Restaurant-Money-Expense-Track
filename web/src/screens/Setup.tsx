@@ -8,10 +8,10 @@ import { currentEmail } from '../sync/auth';
 import { adoptExistingLedger } from '../sync/onboard';
 import { isAdoptPending } from '../sync/sync';
 
-const label: CSSProperties = { fontSize: 12, fontWeight: 600, color: '#C6D8E6' };
-const select: CSSProperties = { height: 46, borderRadius: 14, padding: '0 10px', font: '600 14px Inter, sans-serif', color: '#FFFFFF' };
-const col: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6 };
-const grid: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 };
+const label: CSSProperties = { fontSize: 12, fontWeight: 500, color: '#a1a1a6' };
+const select: CSSProperties = { height: 46, borderRadius: 10, padding: '0 12px', font: '500 14px var(--sans)', color: '#ededed' };
+const col: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8 };
+const grid: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 };
 
 const CURRENCIES = ['EUR', 'CHF', 'GBP', 'INR', 'USD'];
 
@@ -77,33 +77,33 @@ export function Setup({ onGo }: { onGo: (r: Route) => void }) {
     const on = taxView === v;
     return (
       <button type="button" aria-pressed={on} onClick={() => setTaxView(v)} style={{
-        height: 66, borderRadius: 18, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
-        border: on ? '1.5px solid #FFFFFF' : '1px solid rgba(255,255,255,0.2)',
-        background: on ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.05)',
-        boxShadow: on ? 'inset 0 1px 0 rgba(255,255,255,0.5), 0 0 22px rgba(143,216,242,0.35)' : undefined,
-        font: `${on ? 800 : 600} 15px Inter, sans-serif`, color: on ? '#FFFFFF' : '#DCE8F1',
+        height: 66, borderRadius: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
+        border: on ? '1.5px solid #ededed' : '1px solid rgba(237,237,237,0.12)',
+        background: on ? 'rgba(237,237,237,0.12)' : 'rgba(255,255,255,0.05)',
+        boxShadow: on ? 'inset 0 1px 0 rgba(255,255,255,0.08)' : undefined,
+        font: `${on ? 500 : 400} 15px var(--sans)`, color: on ? '#ededed' : '#a1a1a6',
       }}>
         {title}
-        <span style={{ fontSize: 11, fontWeight: 500, color: on ? '#DCE8F1' : '#B3C8D9' }}>{hint}</span>
+        <span style={{ fontSize: 11, fontWeight: 500, color: on ? '#a1a1a6' : '#85858b' }}>{hint}</span>
       </button>
     );
   };
 
   return (
-    <div className="setup" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, color: '#FFFFFF', minHeight: 'calc(100vh - 140px)' }}>
-      <Glass style={{ width: 76, height: 76, borderRadius: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10" /><path d="M17 21V3c-2 1.5-3 4-3 7v3h3" /></svg>
+    <div className="setup" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, color: '#ededed', minHeight: 'calc(100vh - 140px)' }}>
+      <Glass style={{ width: 76, height: 76, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ededed" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10" /><path d="M17 21V3c-2 1.5-3 4-3 7v3h3" /></svg>
       </Glass>
-      <div style={{ fontFamily: "'Inter Tight', sans-serif", fontSize: 28, fontWeight: 800, textAlign: 'center', lineHeight: 1.15 }}>{t('setup.title')}</div>
-      <div style={{ fontSize: 14, color: '#C6D8E6', textAlign: 'center', marginTop: -6 }}>{t('setup.subtitle')}</div>
-      {email && <div style={{ fontSize: 13, color: '#DCE8F1', textAlign: 'center' }}>{t('setup.signedInAs', { email })}</div>}
+      <div style={{ fontSize: 28, fontWeight: 500, textAlign: 'center', lineHeight: 1.15 }}>{t('setup.title')}</div>
+      <div style={{ fontSize: 14, color: '#a1a1a6', textAlign: 'center', marginTop: -6 }}>{t('setup.subtitle')}</div>
+      {email && <div style={{ fontSize: 13, color: '#a1a1a6', textAlign: 'center' }}>{t('setup.signedInAs', { email })}</div>}
 
-      <Glass style={{ alignSelf: 'stretch', borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Glass style={{ alignSelf: 'stretch', borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={col}>
           <label htmlFor="s-name" style={label}>{t('setup.name')}</label>
           <input id="s-name" className="field" value={name} onChange={(e) => { setName(e.target.value); setNameMissing(false); }}
             aria-invalid={nameMissing || undefined}
-            style={{ height: 46, borderRadius: 14, padding: '0 14px', font: '600 15px Inter, sans-serif', color: '#FFFFFF' }} />
+            style={{ height: 46, borderRadius: 10, padding: '0 16px', font: '500 15px var(--sans)', color: '#ededed' }} />
         </div>
         <div style={grid}>
           <div style={col}>
@@ -140,18 +140,18 @@ export function Setup({ onGo }: { onGo: (r: Route) => void }) {
         </div>
       </Glass>
 
-      {error && <div role="alert" style={{ fontSize: 13, color: '#FF8E8E' }}>{t('setup.error')}</div>}
-      {nameMissing && <div role="alert" style={{ fontSize: 13, color: '#FF8E8E', textAlign: 'center' }}>{t('setup.nameMissing')}</div>}
-      {driveError && <div role="alert" style={{ fontSize: 13, color: '#FF8E8E', textAlign: 'center' }}>{t('welcome.driveError')}</div>}
+      {error && <div role="alert" style={{ fontSize: 13, color: '#e5484d' }}>{t('setup.error')}</div>}
+      {nameMissing && <div role="alert" style={{ fontSize: 13, color: '#e5484d', textAlign: 'center' }}>{t('setup.nameMissing')}</div>}
+      {driveError && <div role="alert" style={{ fontSize: 13, color: '#e5484d', textAlign: 'center' }}>{t('welcome.driveError')}</div>}
       <button type="button" onClick={() => void cont()} disabled={busy} style={{
-        alignSelf: 'stretch', marginTop: 'auto', height: 58, borderRadius: 29, border: 0,
-        background: 'linear-gradient(160deg, #FFFFFF 0%, #DDF2FB 100%)',
-        boxShadow: 'inset 0 1px 0 #FFFFFF, 0 14px 30px rgba(2,10,24,0.45)',
-        color: '#1B365D', fontSize: 17, fontWeight: 800,
+        alignSelf: 'stretch', marginTop: 'auto', height: 58, borderRadius: 10, border: 0,
+        background: '#ededed',
+        boxShadow: 'none',
+        color: '#141415', fontSize: 17, fontWeight: 500,
       }}>{t('setup.continue')}</button>
-      <div style={{ fontSize: 13, color: '#C6D8E6' }}>
+      <div style={{ fontSize: 13, color: '#a1a1a6' }}>
         {t('setup.joining')}{' '}
-        <a href="#/join" style={{ color: '#8FD8F2', display: 'inline-flex', alignItems: 'center', minHeight: 44 }} onClick={(e) => { e.preventDefault(); onGo('join'); }}>{t('setup.openHere')}</a>
+        <a href="#/join" style={{ color: '#e8a33d', display: 'inline-flex', alignItems: 'center', minHeight: 44 }} onClick={(e) => { e.preventDefault(); onGo('join'); }}>{t('setup.openHere')}</a>
       </div>
     </div>
   );

@@ -120,6 +120,12 @@ export function uploadBlob(name: string, parentId: Id, blob: Blob, mime: string)
   return upload(null, name, parentId, blob, mime);
 }
 
+/** Like uploadBlob, but overwrites the file of that name in the folder when there is one (no duplicates). */
+export async function uploadOrReplace(name: string, parentId: Id, blob: Blob, mime: string): Promise<{ id: string; version: string }> {
+  const found = await findFile(name, parentId);
+  return upload(found?.id ?? null, name, parentId, blob, mime);
+}
+
 /** Adds `email` as a writer and lets Google email them. */
 async function shareWith(id: Id, email: string): Promise<void> {
   await driveFetch(`${API}/files/${encodeURIComponent(id)}/permissions?sendNotificationEmail=true`, {

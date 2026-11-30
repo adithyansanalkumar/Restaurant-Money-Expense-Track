@@ -15,13 +15,13 @@ import { currencyParts } from './AddEntry';
 
 type Method = Payment['method'];
 const METHODS: Method[] = ['cash', 'card', 'transfer', 'other'];
-const OUT = '#FF8E8E';
+const OUT = '#e5484d';
 
 const chip = (on: boolean): CSSProperties => ({
-  flex: 'none', minHeight: 44, padding: '0 14px', borderRadius: 22,
-  border: `1px solid ${on ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.2)'}`,
-  background: on ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.06)',
-  font: `${on ? 600 : 500} 13px Inter, sans-serif`, color: on ? '#FFFFFF' : '#DCE8F1',
+  flex: 'none', minHeight: 44, padding: '0 16px', borderRadius: 16,
+  border: `1px solid ${on ? 'rgba(255,255,255,0.7)' : 'rgba(237,237,237,0.12)'}`,
+  background: on ? 'rgba(237,237,237,0.12)' : 'rgba(255,255,255,0.06)',
+  font: `${on ? 500 : 400} 13px var(--sans)`, color: on ? '#ededed' : '#a1a1a6',
 });
 
 export function RecordPayment({ supplier, entries, payments, onDone, onCancel }: {
@@ -75,35 +75,35 @@ export function RecordPayment({ supplier, entries, payments, onDone, onCancel }:
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto', minHeight: 'calc(100vh - 44px)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <button type="button" className="glass" aria-label={t('owe.back')} onClick={onCancel}
-          style={{ width: 44, height: 44, borderRadius: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF' }}>
+          style={{ width: 44, height: 44, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ededed' }}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
         </button>
-        <div style={{ fontFamily: "'Inter Tight', sans-serif", fontSize: 24, fontWeight: 800 }}>{t('pay.title')}</div>
+        <div style={{ fontSize: 24, fontWeight: 500 }}>{t('pay.title')}</div>
       </div>
-      <div style={{ textAlign: 'center', fontSize: 13, color: '#C6D8E6' }}>
+      <div style={{ textAlign: 'center', fontSize: 13, color: '#a1a1a6' }}>
         {owedNow !== null ? t('pay.owes', { supplier: supplier.name, owed: fmt(owedNow) }) : supplier.name}
       </div>
       <AmountInput value={display} onChange={(v) => { setTooMuch(null); setDisplay(v); }} sep={sep} symbol={cur.symbol}
         symbolBefore={cur.before} color={OUT} label={t('add.amount')} />
-      <Glass style={{ borderRadius: 24, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <Glass style={{ borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {METHODS.map((m) => (
             <button key={m} type="button" aria-pressed={method === m} style={chip(method === m)} onClick={() => setMethod(m)}>{methodLabels[m]}</button>
           ))}
         </div>
         <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, minHeight: 44 }}>
-          <span style={{ color: '#C6D8E6' }}>{t('pay.date')}</span>
+          <span style={{ color: '#a1a1a6' }}>{t('pay.date')}</span>
           <input type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)}
-            style={{ height: 44, borderRadius: 12, padding: '0 10px', font: '600 14px Inter, sans-serif', color: '#FFFFFF' }} />
+            style={{ height: 44, borderRadius: 12, padding: '0 12px', font: '500 14px var(--sans)', color: '#ededed' }} />
         </label>
       </Glass>
       <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {tooMuch !== null && <div role="alert" style={{ color: OUT, fontSize: 13, textAlign: 'center' }}>{t('pay.tooMuch', { owed: fmt(tooMuch) })}</div>}
         {failed && <div role="alert" style={{ color: OUT, fontSize: 13, textAlign: 'center' }}>{t('pay.error')}</div>}
         <button type="button" disabled={cents <= 0 || busy} onClick={() => void confirm()} style={{
-          height: 58, borderRadius: 29, border: 0, background: 'linear-gradient(160deg, #FFFFFF 0%, #DDF2FB 100%)',
-          boxShadow: 'inset 0 1px 0 #FFFFFF, 0 14px 30px rgba(2,10,24,0.45)', color: '#1B365D',
-          fontSize: 17, fontWeight: 800, opacity: cents <= 0 || busy ? 0.5 : 1,
+          height: 58, borderRadius: 10, border: 0, background: '#ededed',
+          boxShadow: 'none', color: '#141415',
+          fontSize: 17, fontWeight: 500, opacity: cents <= 0 || busy ? 0.5 : 1,
         }}>{t('pay.confirm')}</button>
       </div>
     </div>

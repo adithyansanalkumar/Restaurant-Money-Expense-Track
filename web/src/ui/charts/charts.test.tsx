@@ -26,8 +26,8 @@ test('ProfitBars marks only the negative month with data-sign="neg"', () => {
 test('InOutLine is an img with a summarising label and both lines', () => {
   const { container } = render(<InOutLine data={months} />);
   expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/Money in .*money out/);
-  expect(container.querySelector('path[stroke="#6FE3A0"]')).toBeTruthy();
-  expect(container.querySelector('path[stroke="#FF8E8E"]')).toBeTruthy();
+  expect(container.querySelector('path[data-series="in"]')).toBeTruthy();
+  expect(container.querySelector('path[data-series="out"]')).toBeTruthy();
 });
 
 test('Donut slice arcs add up to the circumference within 1', () => {

@@ -96,3 +96,13 @@ test('rows with a photo show a camera button that opens the viewer', async () =>
   fireEvent.click(btns[0]);
   expect(await screen.findByText('Save to phone')).toBeInTheDocument();
 });
+
+test('an entry made by a cash-up opens the cash-up, not the entry editor', async () => {
+  await put<Entry>('entries', entry('c1', { kind: 'income', categoryId: 'cat:income:0', cashupId: 'cashup:2026-11-10', note: 'from till' }));
+  const onGo = vi.fn();
+  render(<History onGo={onGo} />);
+  await screen.findAllByTestId('history-row');
+  fireEvent.click(within(screen.getAllByTestId('history-row')[0]).getByRole('button', { name: /Edit entry/ }));
+  expect(onGo).toHaveBeenCalledWith('cashup');
+  expect(getEditing()).toBeNull();
+});
