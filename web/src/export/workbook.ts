@@ -1,4 +1,3 @@
-import writeXlsxFile from 'write-excel-file/browser';
 import type { Category, Entry, ISODate, Payment, Supplier } from '../domain/types';
 import { byCategory, bySupplier, series } from '../domain/totals';
 import { supplierBalances } from '../domain/credit';
@@ -105,5 +104,7 @@ export async function exportExcel(from: ISODate, to: ISODate): Promise<Blob> {
   const view: View = shared?.taxView ?? 'incl';
   const locale = (shared && COUNTRY_DEFAULTS[shared.country]?.locale) || getLanguage();
   const sheets = buildWorkbook({ entries, payments, suppliers, categories }, from, to, view, t, locale);
+  // loaded on first export only: the Excel writer is a third of the app's size
+  const { default: writeXlsxFile } = await import('write-excel-file/browser');
   return writeXlsxFile(sheets.map((s) => ({ sheet: s.sheet, data: s.rows }))).toBlob();
 }

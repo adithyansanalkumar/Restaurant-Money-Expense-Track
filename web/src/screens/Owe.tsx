@@ -5,7 +5,7 @@ import type { Route } from '../ui/router';
 import { dueBucket, openBills, supplierBalances } from '../domain/credit';
 import { todayISO } from '../domain/clock';
 import type { Entry, Id, Payment, Supplier } from '../domain/types';
-import { listLive } from '../db/repo';
+import { listLive, peekLive } from '../db/repo';
 import { t, useLanguage } from '../i18n';
 import { useSyncStatus } from '../sync/sync';
 import { initials } from './AddEntry';
@@ -17,9 +17,9 @@ const IN = 'var(--in)';
 export function Owe({ onGo }: { onGo: (r: Route) => void }) {
   const lang = useLanguage();
   const { fmt } = useMoney();
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [entries, setEntries] = useState<Entry[]>(() => peekLive<Entry>('entries') ?? []);
+  const [payments, setPayments] = useState<Payment[]>(() => peekLive<Payment>('payments') ?? []);
+  const [suppliers, setSuppliers] = useState<Supplier[]>(() => peekLive<Supplier>('suppliers') ?? []);
   const [expanded, setExpanded] = useState<Id | null | undefined>(undefined); // undefined = default first card
   const [paying, setPaying] = useState<Id | null>(null);
   const { revision } = useSyncStatus();
