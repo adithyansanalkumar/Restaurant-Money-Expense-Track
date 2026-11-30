@@ -23,6 +23,7 @@ export function Bills({ onGo }: { onGo: (r: Route) => void }) {
   const { shared } = useSettings();
   const lang = shared?.billLanguage ?? 'fra';
   const input = useRef<HTMLInputElement>(null);
+  const gallery = useRef<HTMLInputElement>(null); // same flow, but opens the photo library instead of the camera
   const [thumbs, setThumbs] = useState<Thumb[]>([]);
   const [reading, setReading] = useState(false);
   const [checking, setChecking] = useState<Checking | null>(null);
@@ -83,6 +84,7 @@ export function Bills({ onGo }: { onGo: (r: Route) => void }) {
     } finally {
       setReading(false);
       if (input.current) input.current.value = '';
+      if (gallery.current) gallery.current.value = '';
     }
   };
 
@@ -103,12 +105,18 @@ export function Bills({ onGo }: { onGo: (r: Route) => void }) {
       style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}
       onChange={(e) => void onPick(e.target.files?.[0])} />
   );
+  const galleryPicker = (
+    <input ref={gallery} type="file" accept="image/*" data-testid="bill-gallery-input" aria-label={t('bills.gallery')}
+      style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}
+      onChange={(e) => void onPick(e.target.files?.[0])} />
+  );
 
   // The picker lives at one stable position so the same DOM input survives check <-> grid switches
   // (Retake opens the OS dialog, then the grid re-renders; its `change` must reach this input).
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto' }}>
       {picker}
+      {galleryPicker}
       {checking && notice && <div role="status" style={{ textAlign: 'center', fontSize: 13, color: 'var(--label)' }}>{notice}</div>}
       {checking ? (
         <BillCheck photoId={checking.photoId} photoUrl={checking.url} parsed={checking.parsed} suppliers={checking.suppliers}
@@ -121,6 +129,12 @@ export function Bills({ onGo }: { onGo: (r: Route) => void }) {
       }}>
         <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
         {reading ? t('bills.reading') : t('bills.take')}
+      </button>
+      <button type="button" className="glass" disabled={reading} onClick={() => gallery.current?.click()} style={{
+        minHeight: 52, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, color: 'var(--text)', font: '500 15px var(--sans)',
+      }}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 17l-5-5-9 8" /></svg>
+        {t('bills.gallery')}
       </button>
       {reading && <div role="status" style={{ textAlign: 'center', fontSize: 13, color: 'var(--label)' }}>{t('bills.reading')}</div>}
       {notice && <div role="status" style={{ textAlign: 'center', fontSize: 13, color: 'var(--label)' }}>{notice}</div>}

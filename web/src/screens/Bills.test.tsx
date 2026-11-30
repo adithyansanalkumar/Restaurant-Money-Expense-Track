@@ -227,3 +227,14 @@ test('the viewer restores a missing photo, or says it is not on this phone', asy
   expect(await screen.findByRole('img', { name: 'Bill photo' })).toBeInTheDocument();
   expect(screen.queryByText('Photo not on this phone')).toBeNull();
 });
+
+test('a photo chosen from the gallery is read and checked like a camera photo', async () => {
+  vi.mocked(readBill).mockResolvedValue(TEXT);
+  render(<Bills onGo={vi.fn()} />);
+  const gallery = screen.getByTestId('bill-gallery-input');
+  expect(gallery.hasAttribute('capture')).toBe(false); // opens the photo library, not the camera
+  expect(screen.getByTestId('bill-input').getAttribute('capture')).toBe('environment');
+  fireEvent.change(gallery, { target: { files: [new File(['img'], 'b.jpg', { type: 'image/jpeg' })] } });
+  await screen.findByText('Check the details');
+  expect(await db.photos.count()).toBe(1);
+});

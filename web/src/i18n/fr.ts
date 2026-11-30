@@ -206,6 +206,7 @@ export const fr: Partial<Record<keyof typeof en, string>> = {
   'pay.tooMuch': "C'est plus que ce que vous devez ({owed})",
   'pay.error': 'Enregistrement impossible. Réessayez.',
   'bills.title': 'Factures',
+  'bills.gallery': 'Choisir dans la galerie',
   'bills.take': 'Photographier une facture',
   'bills.empty': 'Aucune photo de facture',
   'bills.saveAll': 'Enregistrer toutes les factures',

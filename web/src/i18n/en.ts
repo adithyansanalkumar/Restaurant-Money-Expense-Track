@@ -204,6 +204,7 @@ export const en = {
   'pay.tooMuch': "That's more than you owe ({owed})",
   'pay.error': 'Could not save. Please try again.',
   'bills.title': 'Bills',
+  'bills.gallery': 'Choose from gallery',
   'bills.take': 'Take a photo of a bill',
   'bills.empty': 'No bill photos yet',
   'bills.saveAll': 'Save all bills',
