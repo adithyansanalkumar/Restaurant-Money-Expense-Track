@@ -4,7 +4,7 @@ import { getDeviceId } from './device';
 import type { Base, Category } from '../domain/types';
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CHANNELS } from '../domain/defaults';
 
-export type SyncedTable = 'entries' | 'payments' | 'suppliers' | 'categories' | 'settings';
+export type SyncedTable = 'entries' | 'payments' | 'suppliers' | 'categories' | 'settings' | 'cashups';
 
 function tbl(name: SyncedTable): Table<Base & Record<string, unknown>, string> {
   return db[name] as unknown as Table<Base & Record<string, unknown>, string>;

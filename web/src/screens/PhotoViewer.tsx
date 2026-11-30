@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Route } from '../ui/router';
 import { setEditing } from '../ui/editing';
+import { setCashupDay } from '../ui/cashupDay';
 import type { Entry, Id } from '../domain/types';
 import { db } from '../db/db';
 import { getPhoto, savePhotoToPhone } from '../photos/photos';
@@ -33,32 +34,37 @@ export function PhotoViewer({ photoId, onClose, onGo }: { photoId: Id; onClose: 
     setError(false);
     try { await savePhotoToPhone(photoId); } catch { setError(true); }
   };
-  const open = () => { if (entry) { setEditing(entry); onClose(); onGo('add'); } };
+  const open = () => {
+    if (!entry) return;
+    onClose();
+    if (entry.cashupId) { setCashupDay(entry.date); onGo('cashup'); return; }
+    setEditing(entry); onGo('add');
+  };
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t('bills.photoAlt')}
-      style={{ position: 'fixed', inset: 0, zIndex: 30, background: 'rgba(2,10,24,0.92)', display: 'flex', flexDirection: 'column', padding: 16, gap: 12 }}>
+      style={{ position: 'fixed', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.92)', display: 'flex', flexDirection: 'column', padding: 16, gap: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <button type="button" className="glass" aria-label={t('bills.close')} onClick={onClose}
-          style={{ width: 44, height: 44, borderRadius: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF' }}>
+          style={{ width: 44, height: 44, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ededed' }}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
         {entry && (
-          <button type="button" onClick={open} style={{ minHeight: 44, padding: '0 14px', border: 0, background: 'transparent', color: '#8FD8F2', font: '600 14px Inter, sans-serif', textDecoration: 'underline' }}>{t('bills.viewExpense')}</button>
+          <button type="button" onClick={open} style={{ minHeight: 44, padding: '0 16px', border: 0, background: 'transparent', color: '#e8a33d', font: '500 14px var(--sans)', textDecoration: 'underline' }}>{t('bills.viewExpense')}</button>
         )}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {missing && (
-          <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, color: '#B3C8D9', fontSize: 14, textAlign: 'center' }}>
+          <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, color: '#85858b', fontSize: 14, textAlign: 'center' }}>
             <svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>
             {t('bills.notOnPhone')}
           </div>
         )}
         {url && <img src={url} alt={t('bills.photoAlt')} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 8 }} />}
       </div>
-      {error && <div role="alert" style={{ color: '#FF8E8E', fontSize: 13, textAlign: 'center' }}>{t('bills.saveError')}</div>}
+      {error && <div role="alert" style={{ color: '#e5484d', fontSize: 13, textAlign: 'center' }}>{t('bills.saveError')}</div>}
       <button type="button" className="glass" disabled={missing} onClick={() => void save()}
-        style={{ minHeight: 52, borderRadius: 26, font: '700 15px Inter, sans-serif', color: '#FFFFFF' }}>{t('bills.saveToPhone')}</button>
+        style={{ minHeight: 52, borderRadius: 10, font: '500 15px var(--sans)', color: '#ededed' }}>{t('bills.saveToPhone')}</button>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { Reports } from './screens/Reports';
 import { getEditing, setEditing } from './ui/editing';
 import { Bills } from './screens/Bills';
 import { Owe } from './screens/Owe';
+import { CashUp } from './screens/CashUp';
 import { AddEntry } from './screens/AddEntry';
 import { t, useLanguage } from './i18n';
 import { useSettings } from './settings/store';
@@ -17,6 +18,8 @@ import { Welcome } from './screens/Welcome';
 import { Join } from './screens/Join';
 import { Settings } from './screens/Settings';
 import { backupPendingPhotos } from './photos/backup';
+import { flushPendingCashUpNotes } from './export/cashupNote';
+import { reconcileCashUpEntries } from './db/cashupRepo';
 import { useSyncStatus } from './sync/sync';
 import { hasPin, onPinChange, shouldLock } from './lock/lock';
 
@@ -74,7 +77,11 @@ export function App() {
 
   // Optional photo backup after each successful sync (no-op unless the setting is on and signed in).
   useEffect(() => {
-    if (syncedAt) void backupPendingPhotos().catch(() => {});
+    if (syncedAt) {
+      void backupPendingPhotos().catch(() => {});
+      void reconcileCashUpEntries().catch(() => {});
+      void flushPendingCashUpNotes().catch(() => {});
+    }
   }, [syncedAt]);
 
   // Drop the edit hand-off whenever we leave 'add' (e.g. browser back).
@@ -82,7 +89,7 @@ export function App() {
 
   if (lockState === 'locked') return <Lock onUnlock={() => setLockState('open')} />;
   if (lockState === 'error') {
-    return <div className="scene app-shell"><Glass role="alert" style={{ borderRadius: 24, padding: 20, color: '#FFFFFF', textAlign: 'center' }}>{t('lock.checkFailed')}</Glass></div>;
+    return <div className="scene app-shell"><Glass role="alert" style={{ borderRadius: 16, padding: 20, color: '#ededed', textAlign: 'center' }}>{t('lock.checkFailed')}</Glass></div>;
   }
   if (!loaded || lockState === 'checking') return <div className="scene app-shell" />;
   if (route === 'join') return <div className="scene app-shell"><Join onGo={go} /></div>;
@@ -100,6 +107,7 @@ export function App() {
     return <div className="scene app-shell"><AddEntry key={editing?.id ?? 'new'} onGo={go} initial={editing ?? undefined} /></div>;
   }
   if (route === 'owe') return <div className="scene app-shell"><Owe onGo={go} /></div>;
+  if (route === 'cashup') return <div className="scene app-shell"><CashUp onGo={go} /></div>;
   if (route === 'home' || route === 'history' || route === 'reports' || route === 'bills') {
     return (
       <div className="scene app-shell">
@@ -118,7 +126,7 @@ export function App() {
   }
   return (
     <div className="scene app-shell">
-      <Glass className="coming-soon" style={{ borderRadius: 24 }}>
+      <Glass className="coming-soon" style={{ borderRadius: 16 }}>
         {route} — {t('app.comingSoon')}
       </Glass>
       <TabBar current={route} onGo={go} />

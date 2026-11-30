@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 const getAccessToken = vi.fn();
 vi.mock('./auth', async (orig) => ({ ...(await orig<typeof import('./auth')>()), getAccessToken: (force?: boolean) => getAccessToken(force) }));
 
-import { ensureFolder, findFile, findFolder, listFiles, readJson, writeJson, uploadBlob, shareFolder, shareFile, getVersion, downloadByName, NotFound } from './drive';
+import { ensureFolder, findFile, findFolder, listFiles, readJson, writeJson, uploadBlob, uploadOrReplace, shareFolder, shareFile, getVersion, downloadByName, NotFound } from './drive';
 import { Offline } from './auth';
 
 const fetchMock = vi.fn();
@@ -181,5 +181,24 @@ describe('NotFound (M15)', () => {
     fetchMock.mockResolvedValueOnce(json({ version: '9', trashed: true }));
     await expect(readJson('trashed')).rejects.toBeInstanceOf(NotFound);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('uploadOrReplace', () => {
+  it('updates the existing file with the same name instead of creating a second one', async () => {
+    fetchMock.mockResolvedValueOnce(json({ files: [{ id: 'old', version: '4' }] }));
+    fetchMock.mockResolvedValueOnce(json({ id: 'old', version: '5' }));
+    const r = await uploadOrReplace('30 Nov 2026.txt', 'p', new Blob(['x']), 'text/plain');
+    expect(r).toEqual({ id: 'old', version: '5' });
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toContain('/files/old?uploadType=multipart');
+    expect(init.method).toBe('PATCH');
+  });
+
+  it('creates the file when none exists', async () => {
+    fetchMock.mockResolvedValueOnce(json({ files: [] }));
+    fetchMock.mockResolvedValueOnce(json({ id: 'new', version: '1' }));
+    await uploadOrReplace('30 Nov 2026.txt', 'p', new Blob(['x']), 'text/plain');
+    expect(fetchMock.mock.calls[1][1].method).toBe('POST');
   });
 });

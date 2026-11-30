@@ -21,10 +21,10 @@ export function PinSetup({ onDone, iterations }: { onDone: () => void; iteration
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, color: '#FFFFFF' }}>
-      <div style={{ fontSize: 16, fontWeight: 700, textAlign: 'center' }}>{first === null ? t('pin.new') : t('pin.confirm')}</div>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, color: '#ededed' }}>
+      <div style={{ fontSize: 16, fontWeight: 500, textAlign: 'center' }}>{first === null ? t('pin.new') : t('pin.confirm')}</div>
       <PinPad value={value} onChange={(v) => { setValue(v); setError(null); }} disabled={busy} />
-      {error && <div role="alert" style={{ fontSize: 13, color: '#FF8E8E', textAlign: 'center' }}>
+      {error && <div role="alert" style={{ fontSize: 13, color: '#e5484d', textAlign: 'center' }}>
         {t(error === 'invalid' ? 'pin.invalid' : error === 'mismatch' ? 'pin.mismatch' : 'pin.error')}
       </div>}
       <button type="button" style={primaryBtn} disabled={busy} onClick={() => void submit()}>

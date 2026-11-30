@@ -7,18 +7,21 @@ import { todayISO } from '../domain/clock';
 import { periodRange, previousRange, type Period } from '../domain/period';
 import { compare, mostlyFallback, series, shownAmount, summarize } from '../domain/totals';
 import { dueBucket, openBills, supplierBalances } from '../domain/credit';
-import type { Category, Entry, Payment, Supplier } from '../domain/types';
+import type { CashUp, Category, Entry, Payment, Supplier } from '../domain/types';
 import { listLive } from '../db/repo';
+import { listCashUps } from '../db/cashupRepo';
+import { businessDayISO } from '../domain/businessDay';
+import { cashupTotals } from '../domain/cashup';
+import { setCashupDay } from '../ui/cashupDay';
 import { t, useLanguage } from '../i18n';
 import { useSettings } from '../settings/store';
 import { SyncStatus } from '../ui/SyncStatus';
 import { syncNow, useSyncStatus } from '../sync/sync';
 
-const IN = '#6FE3A0';
-const OUT = '#FF8E8E';
+const IN = '#4cc38a';
+const OUT = '#e5484d';
 const PERIODS: Period[] = ['day', 'week', 'month', 'year'];
-const card: CSSProperties = { borderRadius: 22, padding: 14, display: 'flex', flexDirection: 'column', gap: 4 };
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+const card: CSSProperties = { borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 };
 
 export function Home({ onGo }: { onGo: (r: Route) => void }) {
   const lang = useLanguage();
@@ -29,16 +32,19 @@ export function Home({ onGo }: { onGo: (r: Route) => void }) {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [cashups, setCashups] = useState<CashUp[]>([]);
   const [ready, setReady] = useState(false);
   const { running, revision } = useSyncStatus();
+  const businessDay = businessDayISO(new Date());
+  const todayCashup = cashups.find((c) => c.date === businessDay);
 
   useEffect(() => {
     let live = true;
     void (async () => {
-      const [e, p, s, c] = await Promise.all([
-        listLive<Entry>('entries'), listLive<Payment>('payments'), listLive<Supplier>('suppliers'), listLive<Category>('categories'),
+      const [e, p, s, c, cu] = await Promise.all([
+        listLive<Entry>('entries'), listLive<Payment>('payments'), listLive<Supplier>('suppliers'), listLive<Category>('categories'), listCashUps(),
       ]);
-      if (live) { setEntries(e); setPayments(p); setSuppliers(s); setCategories(c); setReady(true); }
+      if (live) { setEntries(e); setPayments(p); setSuppliers(s); setCategories(c); setCashups(cu); setReady(true); }
     })();
     return () => { live = false; };
   }, [revision]);
@@ -79,52 +85,66 @@ export function Home({ onGo }: { onGo: (r: Route) => void }) {
   const inPct = total === 0 ? 50 : (sum.in / total) * 100;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 520, margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <div style={{ fontSize: 13, color: '#C6D8E6' }}>{dateFmt({ weekday: 'long', day: 'numeric', month: 'long' }, today)}</div>
-          <div style={{ fontFamily: "'Inter Tight', sans-serif", fontSize: 26, fontWeight: 800, letterSpacing: -0.5 }}>{shared?.restaurantName}</div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 520, margin: '0 auto' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: 8 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ fontSize: 13, color: '#a1a1a6' }}>{dateFmt({ weekday: 'long', day: 'numeric', month: 'long' }, today)}</div>
+          <div style={{ fontSize: 24, lineHeight: '32px', fontWeight: 500 }}>{shared?.restaurantName}</div>
           <SyncStatus />
         </div>
         <button type="button" className="glass" aria-label={t('home.sync')} aria-busy={running} disabled={running} onClick={() => { void syncNow(); }}
-          style={{ width: 46, height: 46, borderRadius: 23, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF' }}>
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16" /><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8" /><path d="M21 3v5h-5" /><path d="M3 21v-5h5" /></svg>
+          style={{ width: 44, height: 44, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a1a1a6' }}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16" /><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8" /><path d="M21 3v5h-5" /><path d="M3 21v-5h5" /></svg>
         </button>
       </div>
 
-      <div className="glass" role="group" aria-label={t('home.period')} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', padding: 4, borderRadius: 22 }}>
+      <div role="group" aria-label={t('home.period')} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4, padding: 4, borderRadius: 12, background: '#0f0f10', border: '1px solid rgba(237,237,237,0.08)' }}>
         {PERIODS.map((p) => (
           <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)} style={{
-            minHeight: 44, border: 0, borderRadius: 18, background: period === p ? '#FFFFFF' : 'transparent',
-            font: `${period === p ? 700 : 500} 13px Inter, sans-serif`, color: period === p ? '#1B365D' : '#DCE8F1',
+            minHeight: 40, border: 0, borderRadius: 8, background: period === p ? '#232325' : 'transparent',
+            boxShadow: period === p ? 'inset 0 1px 0 rgba(255,255,255,0.08)' : undefined,
+            font: '500 14px var(--sans)', color: period === p ? '#ededed' : '#a1a1a6',
           }}>{labels[p]}</button>
         ))}
       </div>
 
-      <Glass style={{ borderRadius: 28, padding: '18px 18px 14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <button type="button" className="glass" onClick={() => { setCashupDay(null); onGo('cashup'); }} style={{
+        borderRadius: 16, padding: '12px 16px', minHeight: 56, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: 12, color: '#ededed', textAlign: 'left',
+      }}>
+        <span style={{ fontSize: 15, fontWeight: 500 }}>{t('cashup.homeCard')}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {todayCashup
+            ? <span style={{ fontFamily: 'var(--mono)', fontSize: 15, color: IN }}>{fmt(cashupTotals(todayCashup).global)}</span>
+            : <span style={{ fontSize: 13, color: '#85858b' }}>{t('cashup.notDone')}</span>}
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#85858b" strokeWidth="1.5" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
+        </span>
+      </button>
+
+      <Glass style={{ borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#C6D8E6' }}>{t('home.profit', { period: periodLabel })}</div>
+          <div style={{ fontSize: 13, color: '#a1a1a6' }}>{t('home.profit', { period: periodLabel })}</div>
           {delta !== null && (
-            <div style={{ fontSize: 12, fontWeight: 700, color: delta >= 0 ? '#0B3B22' : '#3D0A0A', background: delta >= 0 ? IN : OUT, padding: '4px 9px', borderRadius: 10 }}>
-              {t('home.vsLast', { arrow: delta >= 0 ? '▲' : '▼', pct: Math.round(Math.abs(delta) * 100) })}
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: delta >= 0 ? IN : OUT }}>
+              {t('home.vsLast', { arrow: delta >= 0 ? '+' : '−', pct: Math.round(Math.abs(delta) * 100) })}
             </div>
           )}
         </div>
-        <div style={{ fontFamily: "'Inter Tight', sans-serif", fontSize: 52, fontWeight: 800, letterSpacing: -1.5, lineHeight: 1 }}>{fmt(sum.profit, { sign: true })}</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div aria-hidden="true" style={{ display: 'flex', height: 8, borderRadius: 4, overflow: 'hidden', gap: 3 }}>
-            <div style={{ width: `${inPct}%`, background: IN, borderRadius: 4 }} />
-            <div style={{ width: `${100 - inPct}%`, background: OUT, borderRadius: 4 }} />
+        <div style={{ fontSize: 44, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1, padding: '4px 0' }}>{fmt(sum.profit, { sign: true })}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div aria-hidden="true" style={{ display: 'flex', height: 4, borderRadius: 2, overflow: 'hidden', gap: 2 }}>
+            <div style={{ width: `${inPct}%`, background: IN }} />
+            <div style={{ width: `${100 - inPct}%`, background: '#5a5a5f' }} />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-            <span style={{ display: 'flex', gap: 6, color: '#DCE8F1' }}><span style={{ color: IN, fontWeight: 700 }}>↓ {t('home.in')}</span><span>{fmt(sum.in)}</span></span>
-            <span style={{ display: 'flex', gap: 6, color: '#DCE8F1' }}><span style={{ color: OUT, fontWeight: 700 }}>↑ {t('home.out')}</span><span>{fmt(sum.out)}</span></span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#a1a1a6' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: IN }} />{t('home.in')}<span style={{ fontFamily: 'var(--mono)', color: '#ededed' }}>{fmt(sum.in)}</span></span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: '#5a5a5f' }} />{t('home.out')}<span style={{ fontFamily: 'var(--mono)', color: '#ededed' }}>{fmt(sum.out)}</span></span>
           </div>
         </div>
         {mostlyFallback(sum, view) ? (
-          <div role="note" style={{ fontSize: 13, fontWeight: 600, color: '#FFE3A3', background: 'rgba(255,200,90,0.14)', border: '1px solid rgba(255,200,90,0.4)', borderRadius: 14, padding: '8px 12px' }}>{t('tax.mostlyIncl')}</div>
+          <div role="note" style={{ fontSize: 13, fontWeight: 500, color: '#e8a33d', background: 'rgba(232,163,61,0.14)', border: '1px solid rgba(232,163,61,0.4)', borderRadius: 10, padding: '8px 12px' }}>{t('tax.mostlyIncl')}</div>
         ) : sum.fallbackCount > 0 && (
-          <div style={{ fontSize: 12, color: '#C6D8E6' }}>
+          <div style={{ fontSize: 12, color: '#a1a1a6' }}>
             {sum.fallbackCount === 1 ? t('home.fallbackNoteOne') : t('home.fallbackNote', { n: sum.fallbackCount })}
           </div>
         )}
@@ -133,51 +153,53 @@ export function Home({ onGo }: { onGo: (r: Route) => void }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
         <Glass style={card} data-testid="today-in">
-          <div style={{ fontSize: 12, color: '#C6D8E6' }}>{t('home.todayIn')}</div>
-          <div style={{ fontFamily: "'Inter Tight', sans-serif", fontSize: 24, fontWeight: 700, color: IN }}>{fmt(todaySum.in, { sign: true })}</div>
+          <div style={{ fontSize: 13, color: '#a1a1a6' }}>{t('home.todayIn')}</div>
+          <div style={{ fontSize: 24, lineHeight: '32px', fontWeight: 500, color: IN }}>{fmt(todaySum.in, { sign: true })}</div>
         </Glass>
         <Glass style={card} data-testid="today-out">
-          <div style={{ fontSize: 12, color: '#C6D8E6' }}>{t('home.todayOut')}</div>
-          <div style={{ fontFamily: "'Inter Tight', sans-serif", fontSize: 24, fontWeight: 700, color: OUT }}>{todaySum.out === 0 ? fmt(0) : fmt(-todaySum.out)}</div>
+          <div style={{ fontSize: 13, color: '#a1a1a6' }}>{t('home.todayOut')}</div>
+          <div style={{ fontSize: 24, lineHeight: '32px', fontWeight: 500 }}>{todaySum.out === 0 ? fmt(0) : fmt(-todaySum.out)}</div>
         </Glass>
       </div>
 
       {owed > 0 && (
         <button type="button" className="glass" onClick={() => onGo('owe')} style={{
-          borderRadius: 22, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, color: '#FFFFFF',
-          borderColor: 'rgba(255,142,142,0.5)', textAlign: 'left', minHeight: 44, width: '100%',
+          borderRadius: 16, padding: 16, display: 'flex', alignItems: 'center', gap: 16, color: '#ededed',
+          textAlign: 'left', minHeight: 44, width: '100%',
         }}>
-          <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 14, background: 'rgba(255,142,142,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFB4B4' }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h4" /></svg>
+          <span aria-hidden="true" className="receipt"><span className="receipt-slip"><i /><i /><i /><i /><i /></span><span className="receipt-edge" /></span>
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={{ fontSize: 15, fontWeight: 500 }}>{t('home.owed', { amount: fmt(owed) })}</span>
+            {dueSoon > 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: '#e8a33d' }}>{dueSoon === 1 ? t('home.billsDueOne') : t('home.billsDue', { n: dueSoon })}</span>}
           </span>
-          <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span style={{ fontSize: 15, fontWeight: 700 }}>{t('home.owed', { amount: fmt(owed) })}</span>
-            {dueSoon > 0 && <span style={{ fontSize: 12, color: '#FFC2C2' }}>{dueSoon === 1 ? t('home.billsDueOne') : t('home.billsDue', { n: dueSoon })}</span>}
-          </span>
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6D8E6" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#85858b" strokeWidth="1.5" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
         </button>
       )}
 
-      <Glass style={{ borderRadius: 22, padding: '6px 14px', display: 'flex', flexDirection: 'column' }}>
+      <Glass style={{ borderRadius: 16, padding: '4px 16px 8px', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#C6D8E6' }}>{t('home.recent')}</div>
-          <button type="button" onClick={() => onGo('history')} style={{ minHeight: 44, minWidth: 44, border: 0, background: 'transparent', color: '#8FD8F2', fontSize: 13, fontWeight: 600 }}>{t('home.seeAll')}</button>
+          <div style={{ fontSize: 13, color: '#a1a1a6' }}>{t('home.recent')}</div>
+          <button type="button" onClick={() => onGo('history')} style={{ minHeight: 44, minWidth: 44, border: 0, background: 'transparent', color: '#a1a1a6', fontSize: 13, padding: 0 }}>{t('home.seeAll')}</button>
         </div>
-        {ready && recent.length === 0 && <div style={{ fontSize: 13, color: '#A9BED0', padding: '4px 0 12px' }}>{t('home.noActivity')}</div>}
-        {recent.map((e, i) => {
+        {ready && recent.length === 0 && <div style={{ fontSize: 13, color: '#85858b', padding: '4px 0 12px' }}>{t('home.noActivity')}</div>}
+        {recent.map((e) => {
           const income = e.kind === 'income';
           const name = income ? (e.channel || catName(e.categoryId) || t('history.collection')) : (supplierName(e.supplierId) ?? catName(e.categoryId) ?? '');
           const { cents, fallback } = shownAmount(e, view);
           return (
-            <div key={e.id} data-testid="recent-row" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderTop: i ? '1px solid rgba(255,255,255,0.12)' : undefined }}>
-              <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 12, background: income ? 'rgba(111,227,160,0.2)' : 'rgba(255,142,142,0.2)', color: income ? IN : '#FFB4B4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700 }}>{initials(name)}</span>
+            <div key={e.id} data-testid="recent-row" style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, borderTop: '1px solid rgba(237,237,237,0.08)' }}>
+              <span aria-hidden="true" style={{ width: 32, height: 32, flex: 'none', borderRadius: 8, background: '#232325', color: '#85858b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  {income ? <><path d="M12 4v11M7 10l5 5 5-5" /><path d="M5 20h14" /></> : <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h4" /></>}
+                </svg>
+              </span>
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                <span style={{ fontSize: 14, fontWeight: 600 }}>{name}</span>
-                <span style={{ fontSize: 12, color: '#A9BED0' }}>{[income ? undefined : catName(e.categoryId), e.date].filter(Boolean).join(' · ')}</span>
+                <span style={{ fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+                <span style={{ fontSize: 12, color: '#85858b' }}>{[income ? undefined : catName(e.categoryId), e.date].filter(Boolean).join(' · ')}</span>
               </span>
               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                <span style={{ fontSize: 15, fontWeight: 700, color: income ? IN : OUT }}>{income ? fmt(cents, { sign: true }) : fmt(-cents)}</span>
-                {fallback && <span data-testid="incl-tag" style={{ fontSize: 11, color: '#A9BED0' }}>{t('tax.inclTag')}</span>}
+                <span style={{ fontFamily: 'var(--mono)', fontSize: 14, color: income ? IN : '#ededed' }}>{income ? fmt(cents, { sign: true }) : fmt(-cents)}</span>
+                {fallback && <span data-testid="incl-tag" style={{ fontSize: 11, color: '#85858b' }}>{t('tax.inclTag')}</span>}
               </span>
             </div>
           );

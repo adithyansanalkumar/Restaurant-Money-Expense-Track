@@ -18,15 +18,15 @@ export function Donut({ slices, centerLabel, centerValue }: { slices: Slice[]; c
   const label = t('chart.donut', { center: `${centerLabel} ${centerValue}`, parts: slices.map((s) => `${s.label} ${fmt(s.cents)}`).join(', ') });
   return (
     <svg role="img" aria-label={label} width="140" height="140" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r={R} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="14" />
+      <circle cx="50" cy="50" r={R} fill="none" stroke="rgba(237,237,237,0.08)" strokeWidth="14" />
       <g transform="rotate(-90 50 50)">
         {arcs.map((a) => (
           <circle key={a.key} data-arc={a.len} cx="50" cy="50" r={R} fill="none" stroke={a.color} strokeWidth="14"
             strokeDasharray={`${a.len} ${C - a.len}`} strokeDashoffset={-a.offset} />
         ))}
       </g>
-      <text x="50" y="47" textAnchor="middle" fontSize="7" fill="#C6D8E6">{centerLabel}</text>
-      <text x="50" y="58" textAnchor="middle" fontSize="10" fontWeight="800" fill="#FFFFFF">{centerValue}</text>
+      <text x="50" y="47" textAnchor="middle" fontSize="7" fill="#a1a1a6">{centerLabel}</text>
+      <text x="50" y="58" textAnchor="middle" fontSize="10" fontWeight="500" fill="#ededed">{centerValue}</text>
     </svg>
   );
 }

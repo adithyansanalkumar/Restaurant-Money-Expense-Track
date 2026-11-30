@@ -5,13 +5,13 @@ import type { Category, Entry, Supplier } from '../domain/types';
 import { t, useLanguage } from '../i18n';
 import { useSyncStatus } from '../sync/sync';
 
-const heading: CSSProperties = { fontSize: 15, fontWeight: 800, color: '#FFFFFF' };
-const sub: CSSProperties = { fontSize: 12, fontWeight: 700, color: '#C6D8E6', textTransform: 'uppercase', letterSpacing: 0.4 };
-const input: CSSProperties = { flex: 1, minWidth: 0, height: 46, borderRadius: 14, padding: '0 12px', font: '600 14px Inter, sans-serif', color: '#FFFFFF' };
-const small: CSSProperties = { minHeight: 44, minWidth: 44, padding: '0 12px', borderRadius: 14, border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.08)', color: '#FFFFFF', font: '600 13px Inter, sans-serif' };
+const heading: CSSProperties = { fontSize: 15, fontWeight: 500, color: '#ededed' };
+const sub: CSSProperties = { fontSize: 12, fontWeight: 500, color: '#a1a1a6' };
+const input: CSSProperties = { flex: 1, minWidth: 0, height: 46, borderRadius: 10, padding: '0 12px', font: '500 14px var(--sans)', color: '#ededed' };
+const small: CSSProperties = { minHeight: 44, minWidth: 44, padding: '0 12px', borderRadius: 10, border: '1px solid rgba(237,237,237,0.12)', background: 'rgba(255,255,255,0.08)', color: '#ededed', font: '500 13px var(--sans)' };
 const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8 };
-const danger: CSSProperties = { ...small, borderColor: 'rgba(255,142,142,0.55)', color: '#FF8E8E' };
-const note: CSSProperties = { fontSize: 13, color: '#DCE8F1' };
+const danger: CSSProperties = { ...small, borderColor: 'rgba(229,72,77,0.55)', color: '#e5484d' };
+const note: CSSProperties = { fontSize: 13, color: '#a1a1a6' };
 
 function ArchiveIcon() {
   return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 5h18v4H3zM5 9v10h14V9M10 13h4" /></svg>;
@@ -73,7 +73,7 @@ function AddRow({ label, btn, onAdd }: { label: string; btn: string; onAdd: (nam
     <div style={row}>
       <input className="field" aria-label={label} placeholder={label} value={v} style={input}
         onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void go(); }} />
-      <button type="button" aria-label={btn} disabled={busy || !v.trim()} onClick={() => void go()} style={{ ...small, fontWeight: 800 }}>+</button>
+      <button type="button" aria-label={btn} disabled={busy || !v.trim()} onClick={() => void go()} style={{ ...small, fontWeight: 500 }}>+</button>
     </div>
   );
 }
@@ -130,7 +130,7 @@ export function CategoriesEditor() {
         <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={row}>
             <NameField value={c.name} label={t('settings.rename', { name: c.name })} dim={c.archived} onSave={(name) => void saveCat(c, { name })} />
-            {c.archived && <span style={{ fontSize: 11, color: '#B3C8D9' }}>{t('settings.archived')}</span>}
+            {c.archived && <span style={{ fontSize: 11, color: '#85858b' }}>{t('settings.archived')}</span>}
             <button type="button" style={small} aria-label={t(c.archived ? 'settings.unarchive' : 'settings.archive', { name: c.name })}
               onClick={() => void saveCat(c, { archived: !c.archived })}>{c.archived ? <RestoreIcon /> : <ArchiveIcon />}</button>
             {delBtn(c.id, c.name)}
@@ -145,14 +145,14 @@ export function CategoriesEditor() {
 
   const expense = cats.filter((c) => c.kind === 'expense' && !c.archived);
   return (
-    <Glass style={{ borderRadius: 24, padding: 16, display: 'flex', flexDirection: 'column', gap: 14, color: '#FFFFFF' }}>
+    <Glass style={{ borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, color: '#ededed' }}>
       <div style={heading}>{t('settings.categories')}</div>
       {group('expense', t('settings.expenseCats'), t('settings.addCategory'), t('settings.addCategoryBtn'))}
       {group('income', t('settings.incomeChannels'), t('settings.addChannel'), t('settings.addChannelBtn'))}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={sub}>{t('settings.suppliers')}</div>
         {sups.map((s) => (
-          <div key={s.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div key={s.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={row}>
               <NameField value={s.name} label={t('settings.renameSupplier', { name: s.name })} onSave={(name) => void saveSup(s, { name })} />
               {delBtn(s.id, s.name)}
@@ -160,7 +160,7 @@ export function CategoriesEditor() {
             {asking === s.id && <DeletePanel name={s.name} uses={uses.get(s.id) ?? 0} canArchive={false}
               onYes={() => void delSup(s)} onClose={() => setAsking(null)} />}
             <select className="field" aria-label={t('settings.defaultCat', { name: s.name })} value={s.defaultCategoryId ?? ''}
-              style={{ ...input, flex: 'none', font: '500 13px Inter, sans-serif' }}
+              style={{ ...input, flex: 'none', font: '500 13px var(--sans)' }}
               onChange={(e) => void saveSup(s, { defaultCategoryId: e.target.value || undefined })}>
               <option value="">{t('settings.noDefault')}</option>
               {expense.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -172,7 +172,7 @@ export function CategoriesEditor() {
         ))}
         <AddRow label={t('settings.addSupplier')} btn={t('settings.addSupplierBtn')} onAdd={addSup} />
       </div>
-      {err && <div role="alert" style={{ fontSize: 13, color: '#FF8E8E' }}>{t('settings.saveError')}</div>}
+      {err && <div role="alert" style={{ fontSize: 13, color: '#e5484d' }}>{t('settings.saveError')}</div>}
     </Glass>
   );
 }

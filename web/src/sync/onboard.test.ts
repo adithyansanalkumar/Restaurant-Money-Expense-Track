@@ -34,7 +34,7 @@ import { adoptExistingLedger, resumeAdoptionIfPending, signInLater } from './onb
 import { stopSync, syncNow } from './sync';
 
 const ledger: Ledger = {
-  schema: 1, entries: [], payments: [], suppliers: [],
+  schema: 1, entries: [], payments: [], suppliers: [], cashups: [],
   categories: [{ id: 'cat:expense:0', updatedAt: 3, deviceId: 'old', deleted: false, kind: 'expense', name: 'Food', order: 0 } as any],
   settings: [{ id: 'shared', updatedAt: 5, deviceId: 'oldphone', deleted: false, restaurantName: 'Chez Dad', country: 'FR', currency: 'EUR', billLanguage: 'fra', taxView: 'incl', photoBackup: false, ocrMode: 'device', ownerEmail: 'dad@x.com' } as any],
 };

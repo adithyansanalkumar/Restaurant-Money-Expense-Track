@@ -2,7 +2,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import type { Route } from './router';
 import { t as translate, useLanguage, type Key } from '../i18n';
 
-const svg = (children: ReactNode, w = 22, sw = 2) => (
+const svg = (children: ReactNode, w = 18, sw = 1.5) => (
   <svg aria-hidden="true" width={w} height={w} viewBox="0 0 24 24" fill="none" stroke="currentColor"
     strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">{children}</svg>
 );
@@ -24,8 +24,8 @@ export function TabBar({ current, onGo }: { current: Route; onGo: (r: Route) => 
         aria-current={active ? 'page' : undefined}
         style={{
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          alignSelf: 'stretch', minHeight: 44, gap: 3, textDecoration: 'none',
-          color: active ? '#FFFFFF' : '#B3C8D9', fontSize: 10, fontWeight: active ? 700 : 500,
+          alignSelf: 'stretch', minHeight: 44, gap: 4, textDecoration: 'none',
+          color: active ? '#ededed' : '#85858b', fontSize: 11, fontWeight: 500,
         }}>
         {t.icon}{translate(t.label)}
       </a>
@@ -37,12 +37,11 @@ export function TabBar({ current, onGo }: { current: Route; onGo: (r: Route) => 
       {tab(TABS[1])}
       <a href="#/add" aria-label={translate('tab.add')} onClick={click('add')}
         style={{
-          justifySelf: 'center', width: 54, height: 54, borderRadius: 27,
-          background: 'linear-gradient(160deg, #8FD8F2 0%, #2E8FD0 100%)',
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.7), 0 10px 24px rgba(0,90,156,0.6)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF',
+          justifySelf: 'center', width: 56, height: 44, borderRadius: 10,
+          background: '#e8a33d', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a1206',
         }}>
-        {svg(<path d="M12 5v14M5 12h14" />, 26, 2.6)}
+        {svg(<path d="M12 5v14M5 12h14" />, 20, 2)}
       </a>
       {tab(TABS[2])}
       {tab(TABS[3])}

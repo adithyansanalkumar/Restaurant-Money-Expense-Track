@@ -40,7 +40,7 @@ import { InvalidEmail, NoRestaurant, NotOwner, inviteByEmail, isOwner, isValidEm
 import { resolveLedgerRef, stopSync, syncNow } from './sync';
 
 const owned: Ledger = {
-  schema: 1, entries: [], payments: [], suppliers: [], categories: [],
+  schema: 1, entries: [], payments: [], suppliers: [], categories: [], cashups: [],
   settings: [{ id: 'shared', updatedAt: 5, deviceId: 'dad', deleted: false, restaurantName: 'Chez Dad', country: 'FR', currency: 'EUR', billLanguage: 'fra', taxView: 'incl', photoBackup: false, ocrMode: 'device', ownerEmail: 'dad@x.com' } as any],
 };
 

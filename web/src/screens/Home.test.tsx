@@ -36,7 +36,7 @@ test('month view: profit, in/out, badge vs last period, today figures, no owed c
   expect(await screen.findByText(fmt(234000, true))).toBeTruthy();
   expect(screen.getByText(fmt(980000))).toBeTruthy();
   expect(screen.getByText(fmt(746000))).toBeTruthy();
-  expect(screen.getByText('▲ 12% vs last period')).toBeTruthy();
+  expect(screen.getByText('+12% vs last period')).toBeTruthy();
   expect(norm(screen.getByTestId('today-in').textContent)).toContain(fmt(0));
   expect(screen.queryByText(/Owed to suppliers/)).toBeNull();
 });
@@ -108,4 +108,26 @@ test('excl view with most amounts lacking HT: a clear banner instead of the smal
   render(<Home onGo={vi.fn()} />);
   expect(await screen.findByText('Most amounts here include tax — add HT amounts under More to see a true HT profit')).toBeTruthy();
   expect(screen.queryByText('2 amounts include tax')).toBeNull();
+});
+
+test("today's cash-up card: Not done, then the business day's total, and it opens the sheet", async () => {
+  const { saveCashUp } = await import('../db/cashupRepo');
+  const { nov30 } = await import('../domain/__fixtures__/cashup');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 1, 1, 30)); // 01:30 on 1 Dec is still the 30 Nov business day
+  try {
+    const onGo = vi.fn();
+    const { unmount } = render(<Home onGo={onGo} />);
+    expect(await screen.findByText('Not done')).toBeTruthy();
+    unmount();
+    const { id: _i, updatedAt: _u, deviceId: _d, deleted: _x, ...input } = nov30;
+    await saveCashUp(input);
+    render(<Home onGo={onGo} />);
+    const card = await screen.findByRole('button', { name: /Today's cash-up/ });
+    await waitFor(() => expect(norm(card.textContent)).toContain(fmt(101370)));
+    fireEvent.click(card);
+    expect(onGo).toHaveBeenCalledWith('cashup');
+  } finally {
+    vi.useRealTimers();
+  }
 });

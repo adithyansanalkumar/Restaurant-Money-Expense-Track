@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'Restaurant Money',
         short_name: 'Resto',
         display: 'standalone',
-        theme_color: '#14305A',
-        background_color: '#0A1B33',
+        theme_color: '#141415',
+        background_color: '#141415',
         start_url: '.',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

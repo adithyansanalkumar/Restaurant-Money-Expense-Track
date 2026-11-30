@@ -68,11 +68,11 @@ export function Welcome({ onSetup, onDone }: { onSetup: () => void; onDone: () =
   return (
     <div className="welcome" style={{ ...screenCol, justifyContent: 'center' }}>
       <Glass style={iconTile}>
-        <svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10" /><path d="M17 21V3c-2 1.5-3 4-3 7v3h3" /></svg>
+        <svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ededed" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10" /><path d="M17 21V3c-2 1.5-3 4-3 7v3h3" /></svg>
       </Glass>
       <div style={screenTitle}>{t('welcome.title')}</div>
       <div style={{ ...mutedText, fontSize: 14, marginTop: -6 }}>{t('welcome.subtitle')}</div>
-      <Glass style={{ alignSelf: 'stretch', borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Glass style={{ alignSelf: 'stretch', borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {email
           ? <button type="button" style={primaryBtn} disabled={busy} onClick={() => void start()}>
               {error ? t('welcome.retry') : t('welcome.continueAs', { email })}
