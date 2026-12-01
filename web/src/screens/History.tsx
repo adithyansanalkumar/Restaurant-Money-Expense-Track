@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { todayISO } from '../domain/clock';
+import { chip } from './AddEntry';
 import { Glass } from '../ui/Glass';
 import type { Route } from '../ui/router';
 import { setEditing } from '../ui/editing';
@@ -9,12 +11,21 @@ import { shownAmount } from '../domain/totals';
 import type { Category, Entry, Payment, Supplier } from '../domain/types';
 import { db } from '../db/db';
 import { listLive, peekLive, softDelete } from '../db/repo';
-import { t, useLanguage } from '../i18n';
+import { getLanguage, t, useLanguage } from '../i18n';
 import { useSyncStatus } from '../sync/sync';
 import { PhotoViewer } from './PhotoViewer';
 
 const IN = 'var(--in)';
 const OUT = 'var(--out)';
+
+// Calendar-day math in UTC so a DST change never skips or repeats a day.
+export const shiftDay = (iso: string, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const longDay = (iso: string) => new Date(`${iso}T00:00:00Z`)
+  .toLocaleDateString(getLanguage() === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 export function History({ onGo }: { onGo: (r: Route) => void }) {
   useLanguage();
@@ -23,6 +34,9 @@ export function History({ onGo }: { onGo: (r: Route) => void }) {
   const [suppliers, setSuppliers] = useState<Supplier[]>(() => peekLive<Supplier>('suppliers') ?? []);
   const [categories, setCategories] = useState<Category[]>(() => peekLive<Category>('categories') ?? []);
   const [query, setQuery] = useState('');
+  const today = todayISO();
+  const [day, setDay] = useState<string>(today); // 'all' or an ISO date
+  const dayInput = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<Entry | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const { revision } = useSyncStatus();
@@ -40,10 +54,20 @@ export function History({ onGo }: { onGo: (r: Route) => void }) {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return groupCashupRows(entries, (d) => t('cashup.tillRow', { date: shortDate(d) }))
+      .filter((e) => day === 'all' || e.date === day)
       .filter((e) => !q || title(e).toLowerCase().includes(q) || (e.note ?? '').toLowerCase().includes(q))
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.updatedAt - a.updatedAt));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entries, suppliers, query]);
+  }, [entries, suppliers, query, day]);
+
+  const totals = useMemo(() => {
+    let inc = 0; let out = 0;
+    for (const e of rows) { const { cents } = shownAmount(e, view); if (e.kind === 'income') inc += cents; else out += cents; }
+    return { inc, out };
+  }, [rows, view]);
+
+  const dayChips: [string, string][] = [['all', t('history.all')], [today, t('history.today')], [shiftDay(today, -1), t('history.yesterday')]];
+  const picked = day !== 'all' && day !== today && day !== shiftDay(today, -1);
 
   const confirmDelete = async () => {
     const e = pending;
@@ -74,13 +98,49 @@ export function History({ onGo }: { onGo: (r: Route) => void }) {
       </div>
       <input className="field" type="search" aria-label={t('history.search')} placeholder={t('history.search')} value={query}
         onChange={(e) => setQuery(e.target.value)} style={{ height: 44, borderRadius: 10, padding: '0 16px', font: '500 14px var(--sans)', color: 'var(--text)' }} />
+      <div role="group" aria-label={t('history.filter')} style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none' }}>
+        {dayChips.map(([v, label]) => (
+          <button key={label} type="button" aria-pressed={day === v} style={chip(day === v)} onClick={() => setDay(v)}>{label}</button>
+        ))}
+        <button type="button" aria-pressed={picked} style={chip(picked)} onClick={() => {
+          if (day === 'all') setDay(today);
+          try { dayInput.current?.showPicker(); } catch { dayInput.current?.focus(); } // showPicker is missing on older browsers
+        }}>{t('history.pickDay')}</button>
+      </div>
+      {day !== 'all' && (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button type="button" className="glass" aria-label={t('history.prevDay')} onClick={() => setDay(shiftDay(day, -1))}
+            style={{ width: 44, height: 44, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
+          <input ref={dayInput} className="field" type="date" aria-label={t('history.day')} value={day} max={today}
+            onChange={(e) => e.target.value && setDay(e.target.value)}
+            style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 10, padding: '0 12px', font: '500 14px var(--sans)', color: 'var(--text)', colorScheme: 'dark' }} />
+          <button type="button" className="glass" aria-label={t('history.nextDay')} disabled={day >= today} onClick={() => setDay(shiftDay(day, 1))}
+            style={{ width: 44, height: 44, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: day >= today ? 0.35 : 1 }}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        </div>
+      )}
+      <div data-testid="history-totals" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+        {([['history.income', fmt(totals.inc, { sign: true }), IN], ['history.expenses', fmt(-totals.out), OUT],
+          ['history.net', fmt(totals.inc - totals.out, { sign: true }), totals.inc >= totals.out ? IN : OUT]] as const).map(([k, v, color]) => (
+          <Glass key={k} style={{ borderRadius: 14, padding: '8px 12px', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <span style={{ fontSize: 11, color: 'var(--muted)' }}>{t(k)}</span>
+            <span style={{ fontSize: 14, fontWeight: 500, color, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v}</span>
+          </Glass>
+        ))}
+      </div>
       <Glass style={{ borderRadius: 16, padding: '4px 16px', display: 'flex', flexDirection: 'column' }}>
-        {rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--muted)', padding: '16px 0' }}>{t('history.empty')}</div>}
+        {rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--muted)', padding: '16px 0' }}>{t(day === 'all' ? 'history.empty' : 'history.emptyDay')}</div>}
         {rows.map((e, i) => {
           const income = e.kind === 'income';
           const { cents, fallback } = shownAmount(e, view);
+          const head = day === 'all' && (i === 0 || rows[i - 1].date !== e.date);
           return (
-            <div key={e.id} data-testid="history-row" style={{ display: 'flex', alignItems: 'center', gap: 4, borderTop: i ? '1px solid var(--line)' : undefined }}>
+            <Fragment key={e.id}>
+            {head && <div data-testid="history-dayhead" style={{ fontSize: 12, color: 'var(--muted)', padding: '12px 0 4px', textTransform: 'capitalize', borderTop: i ? '1px solid var(--line)' : undefined }}>{longDay(e.date)}</div>}
+            <div data-testid="history-row" style={{ display: 'flex', alignItems: 'center', gap: 4, borderTop: i && !head ? '1px solid var(--line)' : undefined }}>
               <button type="button" aria-label={`${t('history.edit')}: ${title(e)}`} onClick={() => edit(e)} style={{
                 flex: 1, minHeight: 56, display: 'flex', alignItems: 'center', gap: 12, border: 0, background: 'transparent', color: 'var(--text)', textAlign: 'left', padding: '6px 0',
               }}>
@@ -102,6 +162,7 @@ export function History({ onGo }: { onGo: (r: Route) => void }) {
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
               </button>}
             </div>
+            </Fragment>
           );
         })}
       </Glass>

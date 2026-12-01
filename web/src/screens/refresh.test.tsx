@@ -32,6 +32,7 @@ const addEntry = (over: Partial<Entry> = {}) => put<Entry>('entries', {
 test('History reloads when the sync revision changes', async () => {
   const sup = await put<Supplier>('suppliers', { name: 'Metro' });
   const { rerender } = render(<History onGo={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'All' }));
   await screen.findByRole('textbox').catch(() => {});
   expect(screen.queryByText('Metro')).toBeNull();
   await addEntry({ supplierId: sup.id });
