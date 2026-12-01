@@ -155,9 +155,8 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
   const row = (label: ReactNode, control: ReactNode, style = rowStyle) => (
     <div style={style}><span style={{ color: LABEL, fontSize: 14, minWidth: 0 }}>{label}</span>{control}</div>
   );
-  const head = (label: string, total: ReactNode) => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: LABEL, padding: '8px 0 4px' }}><span>{label}</span>{total}</div>
-  );
+  // Section title only: each section's total is its last row, so it is not repeated here.
+  const head = (label: string) => <div style={{ fontSize: 13, color: LABEL, padding: '8px 0 4px' }}>{label}</div>;
 
   const strip = [4, 3, 2, 1, 0].map((n) => addDays(today, -n));
   const parts: [string, Cents, string][] = [
@@ -203,7 +202,7 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
       )}
 
       <Glass style={section}>
-        {head(t('cashup.tillCount'), money(tot.cashSales))}
+        {head(t('cashup.tillCount'))}
         {row(t('cashup.notes'), field(t('cashup.notes'), form.notes, (v) => set({ notes: v })))}
         {row(t('cashup.coins'), field(t('cashup.coins'), form.coins, (v) => set({ coins: v })))}
         {row(t('cashup.inTill'), money(tot.inTill), sumRow)}
@@ -220,7 +219,7 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
       </Glass>
 
       <Glass style={section}>
-        {head(t('cashup.restaurant'), money(tot.restaurant))}
+        {head(t('cashup.restaurant'))}
         {row(t('cashup.card'), field(t('cashup.card'), form.card, (v) => set({ card: v })))}
         {row(t('cashup.tickets'), field(t('cashup.tickets'), form.tickets, (v) => set({ tickets: v })))}
         {form.spent.map((l, i) => (
@@ -249,7 +248,7 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
       </Glass>
 
       <Glass style={section}>
-        {head(t('cashup.delivery'), money(tot.deliveryTotal))}
+        {head(t('cashup.delivery'))}
         <datalist id="cashup-apps">{DEFAULT_DELIVERY_APPS.map((a) => <option key={a} value={a} />)}</datalist>
         {form.delivery.map((l, i) => (
           <div key={l.id} style={rowStyle}>
@@ -266,7 +265,7 @@ export function CashUp({ onGo }: { onGo: (r: Route) => void }) {
       </Glass>
 
       <Glass style={section}>
-        {head(t('cashup.close'), money(tot.staysInTill))}
+        {head(t('cashup.close'))}
         {row(t('cashup.inTill'), money(tot.inTill))}
         {row(`− ${t('cashup.takenOut')}`, field(t('cashup.takenOut'), form.takenOut, (v) => set({ takenOut: v })))}
         {row(t('cashup.stays'), money(tot.staysInTill, 'stays'), sumRow)}

@@ -5,7 +5,7 @@ import { matchSupplier, type ParsedReceipt } from './parseReceipt';
 
 /** The one place the Google model name lives. */
 export const GEMINI_MODEL = 'gemini-flash-latest';
-const TIMEOUT_MS = 15000;
+const TIMEOUT_MS = 30000;
 
 /** The API key lives on this phone only (meta table is never synced). Never logged. */
 export async function getGeminiKey(): Promise<string | null> {
@@ -29,38 +29,83 @@ function toBase64(blob: Blob): Promise<string> {
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
-/** Read a bill photo with Google AI. Throws on any failure so the caller can fall back to the device. */
+/** Why Google AI could not read a bill, so the owner can tell a wrong key from a slow network. */
+export type GeminiReason = 'key' | 'limit' | 'slow' | 'offline' | 'other';
+export class GeminiError extends Error {
+  /** `detail`: Google's own words (or what went wrong with its answer), shown to the owner for 'other'. */
+  constructor(readonly reason: GeminiReason, message: string, readonly detail = '') { super(message); this.name = 'GeminiError'; }
+}
+
+/**
+ * Used when the main model is busy (503) or unknown (404). An alias, like the main one: pinned versions
+ * get retired for new keys (gemini-2.5-flash already answers 404 to them).
+ */
+export const FALLBACK_MODEL = 'gemini-flash-lite-latest';
+
+/** "503 · The model is overloaded." from an error reply; the bare status when the body is not Google's JSON. */
+function googleMessage(status: number, body: string): string {
+  let msg = '';
+  try { msg = String((JSON.parse(body) as { error?: { message?: unknown } }).error?.message ?? ''); } catch { /* not JSON */ }
+  return `${status}${msg ? ` · ${msg.slice(0, 120)}` : ''}`;
+}
+
+function reasonFor(status: number, text: string): GeminiReason {
+  if (status === 401 || status === 403 || (status === 400 && /api key/i.test(text))) return 'key';
+  if (status === 429) return 'limit';
+  return 'other';
+}
+
+/** Read a bill photo with Google AI. Throws a GeminiError on any failure so the caller can fall back to the device. */
 export async function readBillWithGemini(blob: Blob, apiKey: string, suppliers: Supplier[] = []): Promise<ParsedReceipt> {
   const data = await toBase64(blob);
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
-  let json: { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+  const generationConfig = {
+    responseMimeType: 'application/json',
+    responseSchema: { type: 'OBJECT', properties: {
+      shop: { type: 'STRING' }, date: { type: 'STRING' }, incl: { type: 'STRING' }, excl: { type: 'STRING' }, tax: { type: 'STRING' },
+    } },
+  };
+  const ask = (thinking: boolean, model = GEMINI_MODEL) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    signal: ctl.signal,
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [
+        { text: 'Read this shop bill. Return the shop name, the date as YYYY-MM-DD, the total including tax (incl), the total excluding tax (excl) and the tax amount (tax). Amounts as plain numbers with a decimal comma or point. Leave out anything you cannot read.' },
+        { inline_data: { mime_type: 'image/jpeg', data } },
+      ] }],
+      // Reading a total needs little reasoning; low thinking keeps the answer to a few seconds.
+      generationConfig: thinking ? { ...generationConfig, thinkingConfig: { thinkingLevel: 'low' } } : generationConfig,
+    }),
+  });
+  type Reply = { candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+  let json: Reply;
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      signal: ctl.signal,
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [
-          { text: 'Read this shop bill. Return the shop name, the date as YYYY-MM-DD, the total including tax (incl), the total excluding tax (excl) and the tax amount (tax). Amounts as plain numbers with a decimal comma or point. Leave out anything you cannot read.' },
-          { inline_data: { mime_type: 'image/jpeg', data } },
-        ] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: { type: 'OBJECT', properties: {
-            shop: { type: 'STRING' }, date: { type: 'STRING' }, incl: { type: 'STRING' }, excl: { type: 'STRING' }, tax: { type: 'STRING' },
-          } },
-        },
-      }),
-    });
-    if (!res.ok) throw new Error(`gemini ${res.status}`);
+    let res = await ask(true);
+    let detail = res.ok ? '' : await res.text().catch(() => '');
+    const retry = async (thinking: boolean, model?: string) => { res = await ask(thinking, model); detail = res.ok ? '' : await res.text().catch(() => ''); };
+    // A model behind the alias that does not take thinking levels answers 400: ask again plainly.
+    if (res.status === 400 && reasonFor(400, detail) !== 'key') await retry(false);
+    // Main model busy or unknown: the lighter model, which is rarely overloaded and answers in about a second.
+    if (res.status === 404 || res.status >= 500) await retry(true, FALLBACK_MODEL);
+    if (res.status === 400 && reasonFor(400, detail) !== 'key') await retry(false, FALLBACK_MODEL);
+    if (!res.ok) throw new GeminiError(reasonFor(res.status, detail), `gemini ${res.status}`, googleMessage(res.status, detail));
     json = await res.json();
+  } catch (e) {
+    if (e instanceof GeminiError) throw e;
+    if (ctl.signal.aborted) throw new GeminiError('slow', 'gemini: timed out');
+    throw new GeminiError('offline', `gemini: ${e instanceof Error ? e.message : 'network'}`);
   } finally { clearTimeout(timer); }
 
-  const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (typeof text !== 'string') throw new Error('gemini: empty');
-  const o = JSON.parse(text) as Record<string, unknown>;
-  if (!o || typeof o !== 'object') throw new Error('gemini: bad json');
+  // Newer models can put a thought part or a signature-only part first: use every plain text part.
+  const cand = json.candidates?.[0];
+  const text = (cand?.content?.parts ?? []).filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').trim()
+    .replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  if (!text) throw new GeminiError('other', 'gemini: empty', `no answer${cand?.finishReason ? ` (${cand.finishReason})` : ''}`);
+  let o: Record<string, unknown>;
+  try { o = JSON.parse(text) as Record<string, unknown>; } catch { throw new GeminiError('other', 'gemini: bad json', 'unreadable answer'); }
+  if (!o || typeof o !== 'object') throw new GeminiError('other', 'gemini: bad json', 'unreadable answer');
 
   const out: ParsedReceipt = {};
   const shop = str(o.shop);

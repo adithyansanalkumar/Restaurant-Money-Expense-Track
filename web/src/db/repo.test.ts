@@ -81,3 +81,13 @@ describe('repo', () => {
     expect(c0?.updatedAt).toBe(0);
   });
 });
+
+test('peekLive gives the last rows listLive read, without deleted ones, and nothing before the first read', async () => {
+  const { peekLive, listLive: list, put: save, softDelete: del } = await import('./repo');
+  expect(peekLive('suppliers')).toBeUndefined();
+  await save('suppliers', { id: 'p1', name: 'A' } as never);
+  await save('suppliers', { id: 'p2', name: 'B' } as never);
+  await del('suppliers', 'p2');
+  await list('suppliers', () => false); // a filter narrows the answer, not what is remembered
+  expect(peekLive<{ id: string } & never>('suppliers')?.map((r) => (r as { id: string }).id)).toEqual(['p1']);
+});

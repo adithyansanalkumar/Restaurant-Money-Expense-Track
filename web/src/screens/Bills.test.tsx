@@ -159,13 +159,13 @@ test('gemini mode + key: Google reads the bill, device OCR is not used', async (
 test('gemini error falls back to the phone and shows a notice', async () => {
   await saveShared({ ocrMode: 'gemini' });
   await db.meta.put({ key: 'geminiKey', value: 'K' });
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }));
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 400, text: async () => 'API key not valid. Please pass a valid API key.' }));
   vi.mocked(readBill).mockResolvedValue(TEXT);
   render(<Bills onGo={vi.fn()} />);
   pick();
   await screen.findByText('Check the details');
   expect(readBill).toHaveBeenCalled();
-  expect(screen.getByText('Google AI unavailable — read on this phone instead')).toBeInTheDocument();
+  expect(screen.getByText('Google AI could not read it (the key was not accepted — check it in Settings) — read on this phone instead')).toBeInTheDocument();
   vi.unstubAllGlobals();
 });
 
@@ -179,7 +179,7 @@ test('gemini mode without a key on this phone uses the phone, no notice', async 
   await screen.findByText('Check the details');
   expect(f).not.toHaveBeenCalled();
   expect(readBill).toHaveBeenCalled();
-  expect(screen.queryByText(/Google AI unavailable/)).toBeNull();
+  expect(screen.queryByText(/Google AI could not read/)).toBeNull();
   vi.unstubAllGlobals();
 });
 
@@ -226,4 +226,15 @@ test('the viewer restores a missing photo, or says it is not on this phone', asy
   render(<PhotoViewer photoId="gone" onClose={vi.fn()} onGo={vi.fn()} />);
   expect(await screen.findByRole('img', { name: 'Bill photo' })).toBeInTheDocument();
   expect(screen.queryByText('Photo not on this phone')).toBeNull();
+});
+
+test('a photo chosen from the gallery is read and checked like a camera photo', async () => {
+  vi.mocked(readBill).mockResolvedValue(TEXT);
+  render(<Bills onGo={vi.fn()} />);
+  const gallery = screen.getByTestId('bill-gallery-input');
+  expect(gallery.hasAttribute('capture')).toBe(false); // opens the photo library, not the camera
+  expect(screen.getByTestId('bill-input').getAttribute('capture')).toBe('environment');
+  fireEvent.change(gallery, { target: { files: [new File(['img'], 'b.jpg', { type: 'image/jpeg' })] } });
+  await screen.findByText('Check the details');
+  expect(await db.photos.count()).toBe(1);
 });

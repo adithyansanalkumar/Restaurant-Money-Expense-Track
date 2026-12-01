@@ -1,22 +1,32 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Glass } from './ui/Glass';
 import { TabBar } from './ui/TabBar';
 import { useRoute, type Route } from './ui/router';
 import { Setup } from './screens/Setup';
 import { Home } from './screens/Home';
 import { History } from './screens/History';
-import { Reports } from './screens/Reports';
 import { getEditing, setEditing } from './ui/editing';
-import { Bills } from './screens/Bills';
-import { Owe } from './screens/Owe';
-import { CashUp } from './screens/CashUp';
 import { AddEntry } from './screens/AddEntry';
 import { t, useLanguage } from './i18n';
 import { useSettings } from './settings/store';
 import { Lock } from './screens/Lock';
 import { Welcome } from './screens/Welcome';
 import { Join } from './screens/Join';
-import { Settings } from './screens/Settings';
+// Screens opened less often load after the first paint; once loaded they render with no wait.
+function preloadable<P extends object>(load: () => Promise<ComponentType<P>>) {
+  let Ready: ComponentType<P> | null = null;
+  let pending: Promise<ComponentType<P>> | null = null;
+  const fetch = () => (pending ??= load().then((c) => (Ready = c)).catch((e) => { pending = null; throw e; }));
+  const Lazy = lazy(() => fetch().then((c) => ({ default: c }))) as unknown as ComponentType<P>;
+  const View = (props: P) => (Ready ? <Ready {...props} /> : <Lazy {...props} />);
+  return [View, fetch] as const;
+}
+const [Reports, loadReports] = preloadable(() => import('./screens/Reports').then((m) => m.Reports));
+const [Bills, loadBills] = preloadable(() => import('./screens/Bills').then((m) => m.Bills));
+const [Owe, loadOwe] = preloadable(() => import('./screens/Owe').then((m) => m.Owe));
+const [CashUp, loadCashUp] = preloadable(() => import('./screens/CashUp').then((m) => m.CashUp));
+const [Settings, loadSettings] = preloadable(() => import('./screens/Settings').then((m) => m.Settings));
+
 import { backupPendingPhotos } from './photos/backup';
 import { flushPendingCashUpNotes } from './export/cashupNote';
 import { reconcileCashUpEntries } from './db/cashupRepo';
@@ -87,6 +97,19 @@ export function App() {
   // Drop the edit hand-off whenever we leave 'add' (e.g. browser back).
   useEffect(() => { if (route !== 'add') setEditing(null); }, [route]);
 
+  // Fetch the other screens while the phone is idle, so a tab tap never waits for a download.
+  useEffect(() => {
+    const id = setTimeout(() => { for (const load of [loadReports, loadBills, loadOwe, loadCashUp, loadSettings]) void load().catch(() => {}); }, 1500);
+    return () => clearTimeout(id);
+  }, []);
+
+  const page = (body: ReactNode, tabs = false) => (
+    <div className="scene app-shell">
+      <Suspense fallback={null}>{body}</Suspense>
+      {tabs && <TabBar current={route} onGo={go} />}
+    </div>
+  );
+
   if (lockState === 'locked') return <Lock onUnlock={() => setLockState('open')} />;
   if (lockState === 'error') {
     return <div className="scene app-shell"><Glass role="alert" style={{ borderRadius: 16, padding: 20, color: 'var(--text)', textAlign: 'center' }}>{t('lock.checkFailed')}</Glass></div>;
@@ -106,23 +129,13 @@ export function App() {
     const editing = getEditing();
     return <div className="scene app-shell"><AddEntry key={editing?.id ?? 'new'} onGo={go} initial={editing ?? undefined} /></div>;
   }
-  if (route === 'owe') return <div className="scene app-shell"><Owe onGo={go} /></div>;
-  if (route === 'cashup') return <div className="scene app-shell"><CashUp onGo={go} /></div>;
+  if (route === 'owe') return page(<Owe onGo={go} />);
+  if (route === 'cashup') return page(<CashUp onGo={go} />);
   if (route === 'home' || route === 'history' || route === 'reports' || route === 'bills') {
-    return (
-      <div className="scene app-shell">
-        {route === 'home' ? <Home onGo={go} /> : route === 'history' ? <History onGo={go} /> : route === 'bills' ? <Bills onGo={go} /> : <Reports />}
-        <TabBar current={route} onGo={go} />
-      </div>
-    );
+    return page(route === 'home' ? <Home onGo={go} /> : route === 'history' ? <History onGo={go} /> : route === 'bills' ? <Bills onGo={go} /> : <Reports />, true);
   }
   if (route === 'settings') {
-    return (
-      <div className="scene app-shell">
-        <Settings onGo={go} />
-        <TabBar current={route} onGo={go} />
-      </div>
-    );
+    return page(<Settings onGo={go} />, true);
   }
   return (
     <div className="scene app-shell">

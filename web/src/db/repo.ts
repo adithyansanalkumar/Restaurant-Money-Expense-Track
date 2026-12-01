@@ -49,10 +49,18 @@ export async function softDelete(table: SyncedTable, id: string): Promise<void> 
   });
 }
 
+// Last rows read per table, so a screen can paint them at once and refresh behind (stale-while-revalidate).
+const lastRead = new Map<SyncedTable, unknown[]>();
+
 export async function listLive<T extends Base>(table: SyncedTable, filter?: (row: T) => boolean): Promise<T[]> {
-  const rows = (await tbl(table).toArray()) as unknown as T[];
-  return rows.filter((r) => !r.deleted && (!filter || filter(r)));
+  const rows = ((await tbl(table).toArray()) as unknown as T[]).filter((r) => !r.deleted);
+  lastRead.set(table, rows);
+  return filter ? rows.filter(filter) : rows;
 }
+
+/** What the last listLive of this table returned (undefined before the first read). Never a substitute for listLive. */
+export const peekLive = <T extends Base>(table: SyncedTable): T[] | undefined => lastRead.get(table) as T[] | undefined;
+export const clearPeekCache = () => lastRead.clear();
 
 export async function seedDefaults(): Promise<void> {
   const mk = (kind: Category['kind'], names: string[]): Category[] =>

@@ -8,10 +8,10 @@ import { periodRange, previousRange, type Period } from '../domain/period';
 import { compare, mostlyFallback, series, shownAmount, summarize } from '../domain/totals';
 import { dueBucket, openBills, supplierBalances } from '../domain/credit';
 import type { CashUp, Category, Entry, Payment, Supplier } from '../domain/types';
-import { listLive } from '../db/repo';
+import { listLive, peekLive } from '../db/repo';
 import { listCashUps } from '../db/cashupRepo';
 import { businessDayISO } from '../domain/businessDay';
-import { cashupTotals } from '../domain/cashup';
+import { cashupTotals, groupCashupRows, shortDate } from '../domain/cashup';
 import { setCashupDay } from '../ui/cashupDay';
 import { t, useLanguage } from '../i18n';
 import { useSettings } from '../settings/store';
@@ -28,12 +28,12 @@ export function Home({ onGo }: { onGo: (r: Route) => void }) {
   const { shared, device } = useSettings();
   const { fmt, view } = useMoney();
   const [period, setPeriod] = useState<Period>('month');
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [cashups, setCashups] = useState<CashUp[]>([]);
-  const [ready, setReady] = useState(false);
+  const [entries, setEntries] = useState<Entry[]>(() => peekLive<Entry>('entries') ?? []);
+  const [payments, setPayments] = useState<Payment[]>(() => peekLive<Payment>('payments') ?? []);
+  const [suppliers, setSuppliers] = useState<Supplier[]>(() => peekLive<Supplier>('suppliers') ?? []);
+  const [categories, setCategories] = useState<Category[]>(() => peekLive<Category>('categories') ?? []);
+  const [cashups, setCashups] = useState<CashUp[]>(() => peekLive<CashUp>('cashups') ?? []);
+  const [ready, setReady] = useState(() => peekLive('entries') !== undefined);
   const { running, revision } = useSyncStatus();
   const businessDay = businessDayISO(new Date());
   const todayCashup = cashups.find((c) => c.date === businessDay);
@@ -67,8 +67,8 @@ export function Home({ onGo }: { onGo: (r: Route) => void }) {
   );
 
   const recent = useMemo(
-    () => [...entries].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.updatedAt - a.updatedAt)).slice(0, 5),
-    [entries],
+    () => groupCashupRows(entries, (d) => t('cashup.tillRow', { date: shortDate(d) }), true).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.updatedAt - a.updatedAt)).slice(0, 5),
+    [entries, lang],
   );
   const supplierName = (id?: string) => suppliers.find((s) => s.id === id)?.name;
   const catName = (id: string) => categories.find((c) => c.id === id)?.name;

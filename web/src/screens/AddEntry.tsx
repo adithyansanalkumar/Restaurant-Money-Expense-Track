@@ -43,7 +43,7 @@ export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slic
 
 const rowLabel: CSSProperties = { color: 'var(--label)' };
 const row: CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, gap: 8, minHeight: 44 };
-const chip = (on: boolean): CSSProperties => ({
+export const chip = (on: boolean): CSSProperties => ({
   flex: 'none', minHeight: 44, padding: '0 16px', borderRadius: 16,
   border: `1px solid ${on ? 'rgba(255,255,255,0.7)' : 'var(--line-strong)'}`,
   background: on ? 'var(--line-strong)' : 'rgba(255,255,255,0.06)',
