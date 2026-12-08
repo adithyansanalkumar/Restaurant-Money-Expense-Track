@@ -398,6 +398,7 @@ export const en = {
   'settings.reminder': 'Caisse reminder',
   'settings.reminderOn': 'Every night at 00:01 on this phone',
   'settings.reminderOff': 'Off',
+  'settings.reminderNeedsInstall': 'iPhone: in Safari tap Share → Add to Home Screen, then open the app from the Home Screen icon.',
   'settings.reminderBlocked': 'Notifications are blocked. Allow them for this app in the phone settings.',
   'settings.reminderError': 'Could not change the reminder. Check the internet and try again.',
   'settings.photoOn': "On · copied to your Google Drive",
