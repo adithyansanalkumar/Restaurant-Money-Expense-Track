@@ -83,7 +83,7 @@ function loadGis(): Promise<void> {
   return gisLoading;
 }
 
-async function post(path: string, body: unknown): Promise<Response> {
+export async function post(path: string, body: unknown): Promise<Response> {
   try {
     return await fetch(`${authUrl()}${path}`, {
       method: 'POST',

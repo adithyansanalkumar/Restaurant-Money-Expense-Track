@@ -1,7 +1,15 @@
 import { assertKey, b64urlDecode, decrypt, encrypt, randomSession, sha256Hex } from './crypto';
+import { isReminderMinute, sendPush, validEndpoint, vapidAuth } from './push';
 
 export interface Env {
-  TOKENS: { get(k: string): Promise<string | null>; put(k: string, v: string, opts?: { expirationTtl?: number }): Promise<void>; delete(k: string): Promise<void> };
+  TOKENS: {
+    get(k: string): Promise<string | null>; put(k: string, v: string, opts?: { expirationTtl?: number }): Promise<void>; delete(k: string): Promise<void>;
+    list(opts: { prefix: string; cursor?: string }): Promise<{ keys: { name: string }[]; list_complete: boolean; cursor?: string }>;
+  };
+  /** base64url raw P-256 public key (65 bytes) for Web Push */
+  VAPID_PUBLIC: string;
+  /** base64url P-256 private scalar d (32 bytes); secret */
+  VAPID_PRIVATE: string;
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
   /** base64, 32 bytes */
@@ -107,7 +115,35 @@ export default {
       return jsonRes({ error: 'server_error' }, 500, origin);
     }
   },
+  async scheduled(_event: unknown, env: Env): Promise<void> {
+    if (isReminderMinute(new Date())) await sendReminders(env);
+  },
 };
+
+/**
+ * KV: p:<sha256(endpoint)> = encrypted JSON {endpoint}, no expiry. One per phone that turned the reminder on.
+ * A push service answering 404/410 means the phone dropped it: the key is deleted then.
+ */
+const pushKey = async (endpoint: string) => 'p:' + (await sha256Hex(endpoint));
+
+export async function sendReminders(env: Env): Promise<number> {
+  const subject = (env.ALLOWED_ORIGINS ?? '').split(',')[0].trim();
+  let sent = 0;
+  let cursor: string | undefined;
+  do {
+    const page = await env.TOKENS.list({ prefix: 'p:', cursor });
+    for (const { name } of page.keys) {
+      const plain = await getDec(env, name);
+      if (!plain) continue;
+      const { endpoint } = JSON.parse(plain) as { endpoint: string };
+      const r = await sendPush(endpoint, await vapidAuth(endpoint, env.VAPID_PUBLIC.trim(), env.VAPID_PRIVATE.trim(), subject));
+      if (r === 'gone') await env.TOKENS.delete(name);
+      if (r === 'ok') sent++;
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return sent;
+}
 
 async function handle(request: Request, env: Env, origin: string): Promise<Response> {
   if (request.method === 'OPTIONS') {
@@ -119,13 +155,23 @@ async function handle(request: Request, env: Env, origin: string): Promise<Respo
   }
 
   const path = new URL(request.url).pathname;
-  if (!['/exchange', '/refresh', '/revoke', '/disconnect'].includes(path)) return jsonRes({ error: 'not_found' }, 404, origin);
+  if (!['/exchange', '/refresh', '/revoke', '/disconnect', '/push/key', '/push/subscribe', '/push/unsubscribe'].includes(path)) return jsonRes({ error: 'not_found' }, 404, origin);
   if (request.method !== 'POST') return jsonRes({ error: 'method_not_allowed' }, 405, origin);
 
   let body: any;
   try { body = await request.json(); } catch { return jsonRes({ error: 'bad_json' }, 400, origin); }
   if (!body || typeof body !== 'object') return jsonRes({ error: 'bad_json' }, 400, origin);
   assertKey(env.ENC_KEY); // a misconfigured key is a server error (before spending a one-time code)
+
+  // trim: a secret piped in from a shell can carry a trailing newline
+  if (path === '/push/key') return jsonRes({ key: env.VAPID_PUBLIC.trim() }, 200, origin);
+  if (path === '/push/subscribe' || path === '/push/unsubscribe') {
+    if (!validEndpoint(body.endpoint)) return jsonRes({ error: 'bad_request' }, 400, origin);
+    const key = await pushKey(body.endpoint);
+    if (path === '/push/subscribe') await env.TOKENS.put(key, await encrypt(JSON.stringify({ endpoint: body.endpoint }), env.ENC_KEY));
+    else await env.TOKENS.delete(key);
+    return respond(null, 204, origin);
+  }
 
   if (path === '/exchange') {
     if (typeof body.code !== 'string' || !body.code) return jsonRes({ error: 'bad_request' }, 400, origin);

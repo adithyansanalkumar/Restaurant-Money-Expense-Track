@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import worker, { type Env } from './index';
+import worker, { sendReminders, type Env } from './index';
+import { isReminderMinute } from './push';
 
 class MemKV {
   m = new Map<string, string>();
@@ -7,6 +8,7 @@ class MemKV {
   puts: { k: string; opts?: { expirationTtl?: number } }[] = [];
   async put(k: string, v: string, opts?: { expirationTtl?: number }) { this.m.set(k, v); this.puts.push({ k, opts }); }
   async delete(k: string) { this.m.delete(k); }
+  async list({ prefix }: { prefix: string }) { return { keys: [...this.m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }; }
 }
 
 const ORIGIN = 'http://localhost:5173';
@@ -37,6 +39,8 @@ beforeEach(() => {
     GOOGLE_CLIENT_SECRET: 'csecret',
     ENC_KEY: btoa(String.fromCharCode(...new Uint8Array(32).map((_, i) => i + 1))),
     ALLOWED_ORIGINS: 'http://localhost:5173, https://app.pages.dev',
+    VAPID_PUBLIC: '',
+    VAPID_PRIVATE: '',
   };
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
@@ -290,5 +294,61 @@ describe('hardening', () => {
     env.ENC_KEY = btoa(String.fromCharCode(...new Uint8Array(32).fill(0xfb)));
     expect(env.ENC_KEY).toMatch(/[+/]/);
     expect((await doExchange()).status).toBe(200);
+  });
+});
+
+describe('nightly caisse reminder (web push)', () => {
+  const FCM = 'https://fcm.googleapis.com/fcm/send/abc123';
+  const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+  async function vapidKeys() {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    env.VAPID_PUBLIC = b64(await crypto.subtle.exportKey('raw', kp.publicKey));
+    env.VAPID_PRIVATE = (await crypto.subtle.exportKey('jwk', kp.privateKey)).d!;
+    return kp.publicKey;
+  }
+
+  it('stores a push service endpoint encrypted, and refuses other URLs', async () => {
+    expect((await call(req('/push/subscribe', { endpoint: FCM }))).status).toBe(204);
+    expect(keys('p:')).toHaveLength(1);
+    expect(kv.m.get(keys('p:')[0])).not.toContain('abc123');
+    for (const endpoint of ['https://evil.example/x', 'http://fcm.googleapis.com/x', 42]) {
+      expect((await call(req('/push/subscribe', { endpoint }))).status).toBe(400);
+    }
+    expect((await call(req('/push/unsubscribe', { endpoint: FCM }))).status).toBe(204);
+    expect(keys('p:')).toHaveLength(0);
+  });
+
+  it('/push/key returns the public key', async () => {
+    env.VAPID_PUBLIC = 'PUB';
+    expect(await (await call(req('/push/key', {}))).json()).toEqual({ key: 'PUB' });
+  });
+
+  it('sends one signed, empty push per phone and drops phones that unsubscribed', async () => {
+    const pub = await vapidKeys();
+    await call(req('/push/subscribe', { endpoint: FCM }));
+    await call(req('/push/subscribe', { endpoint: 'https://web.push.apple.com/gone' }));
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (url: string) => new Response(null, { status: url.includes('gone') ? 410 : 201 }));
+    expect(await sendReminders(env)).toBe(1);
+    const [url, init] = fetchMock.mock.calls.find((c) => c[0] === FCM)!;
+    expect(url).toBe(FCM);
+    expect(init.body).toBeUndefined();
+    const m = /^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/.exec(init.headers.Authorization)!;
+    expect(m[4]).toBe(env.VAPID_PUBLIC);
+    const claims = JSON.parse(atob(m[2].replace(/-/g, '+').replace(/_/g, '/')));
+    expect(claims.aud).toBe('https://fcm.googleapis.com');
+    expect(claims.sub).toBe('http://localhost:5173');
+    const sig = Uint8Array.from(atob(m[3].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, sig, new TextEncoder().encode(`${m[1]}.${m[2]}`));
+    expect(ok).toBe(true);
+    expect(keys('p:')).toHaveLength(1); // the 410 phone was removed
+  });
+
+  it('fires only at 00:01 Paris time, in winter and summer', () => {
+    expect(isReminderMinute(new Date('2026-12-08T23:01:00Z'))).toBe(true); // CET
+    expect(isReminderMinute(new Date('2026-12-08T22:01:00Z'))).toBe(false);
+    expect(isReminderMinute(new Date('2026-07-08T22:01:00Z'))).toBe(true); // CEST
+    expect(isReminderMinute(new Date('2026-07-08T23:01:00Z'))).toBe(false);
   });
 });

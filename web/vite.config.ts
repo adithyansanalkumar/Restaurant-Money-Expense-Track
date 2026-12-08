@@ -24,6 +24,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
+        importScripts: ['push-sw.js'], // nightly caisse reminder: push + notification click handlers
         runtimeCaching: [
           {
             // Inter / Inter Tight from Google Fonts: cached after first load so the app looks right offline

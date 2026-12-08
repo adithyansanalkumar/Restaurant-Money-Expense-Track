@@ -10,4 +10,9 @@ ALLOWED_ORIGINS = "http://localhost:5173,https://REPLACE-ME.pages.dev"
 binding = "TOKENS"
 id = "REPLACE-WITH-KV-NAMESPACE-ID"
 
-# Secrets (set with `wrangler secret put`): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ENC_KEY
+# Nightly caisse reminder. Cron is UTC: 22:01 and 23:01 UTC cover 00:01 Paris in summer and winter;
+# the worker sends only on the run that is 00:01 in Paris.
+[triggers]
+crons = ["1 22 * * *", "1 23 * * *"]
+
+# Secrets (set with `wrangler secret put`): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ENC_KEY, VAPID_PUBLIC, VAPID_PRIVATE

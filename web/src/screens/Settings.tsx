@@ -13,6 +13,7 @@ import { adoptExistingLedger, type AdoptResult } from '../sync/onboard';
 import { InvalidEmail, inviteByEmail, isOwner } from '../sync/share';
 import { isAdoptPending, syncNow, useSyncStatus } from '../sync/sync';
 import { backupPendingPhotos } from '../photos/backup';
+import { NotificationsBlocked, reminderOn, reminderSupported, setReminder } from '../sync/reminder';
 import { biometricEnabled, clearPin, disableBiometric, enableBiometric, hasPin } from '../lock/lock';
 import { PinSetup } from '../lock/PinSetup';
 import { primaryBtn } from '../lock/PinPad';
@@ -187,6 +188,21 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
   // ---- photo backup ----
   const togglePhotos = async (on: boolean) => {
     if (await save({ photoBackup: on }) && on) void backupPendingPhotos().catch(() => {});
+  };
+
+  // ---- nightly caisse reminder (this phone only) ----
+  const [reminder, setRem] = useState(false);
+  const [remBusy, setRemBusy] = useState(false);
+  useEffect(() => { void reminderOn().then(setRem).catch(() => {}); }, []);
+  const toggleReminder = async (on: boolean) => {
+    setMsg(null); setRemBusy(true);
+    try {
+      await setReminder(on);
+      setRem(on);
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof NotificationsBlocked ? t('settings.reminderBlocked') : t('settings.reminderError') });
+      setRem(await reminderOn().catch(() => false));
+    } finally { setRemBusy(false); }
   };
 
   // ---- app lock ----
@@ -455,6 +471,12 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
             title={t('settings.photoBackupShort')}
             sub={!email ? t('settings.photoBackupSignIn') : shared.photoBackup ? t('settings.photoOn') : t('settings.photoOff')}>
             <Toggle on={shared.photoBackup} label={t('settings.photoBackup')} disabled={pending || !email} onChange={(v) => void togglePhotos(v)} />
+          </Item>
+        )}
+        {reminderSupported() && (
+          <Item icon={<Icon d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20h4" />} color="#E0A72F"
+            title={t('settings.reminder')} sub={reminder ? t('settings.reminderOn') : t('settings.reminderOff')}>
+            <Toggle on={reminder} label={t('settings.reminder')} disabled={remBusy} onChange={(v) => void toggleReminder(v)} />
           </Item>
         )}
         <Row icon={<Icon d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />} color="rgba(255,255,255,0.16)" title={t('settings.lock')} value={lockValue} onClick={() => open('lock')} />
