@@ -14,6 +14,7 @@ import { InvalidEmail, inviteByEmail, isOwner } from '../sync/share';
 import { isAdoptPending, syncNow, useSyncStatus } from '../sync/sync';
 import { backupPendingPhotos } from '../photos/backup';
 import { NotificationsBlocked, reminderOn, reminderSupported, setReminder } from '../sync/reminder';
+import { updateApp } from '../ui/appUpdate';
 import { biometricEnabled, clearPin, disableBiometric, enableBiometric, hasPin } from '../lock/lock';
 import { PinSetup } from '../lock/PinSetup';
 import { primaryBtn } from '../lock/PinPad';
@@ -188,6 +189,16 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
   // ---- photo backup ----
   const togglePhotos = async (on: boolean) => {
     if (await save({ photoBackup: on }) && on) void backupPendingPhotos().catch(() => {});
+  };
+
+  // ---- update the app ----
+  const [updating, setUpdating] = useState(false);
+  const checkUpdate = async () => {
+    if (updating) return;
+    setMsg(null); setUpdating(true);
+    try {
+      if (await updateApp() === 'latest') setMsg({ ok: true, text: t('settings.updateLatest') });
+    } catch { setMsg({ ok: false, text: t('settings.updateError') }); } finally { setUpdating(false); }
   };
 
   // ---- nightly caisse reminder (this phone only) ----
@@ -483,6 +494,8 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
         <Row icon={<Icon d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 12h8" />} color="#14A8A0" title={t('settings.billReading')}
           value={ocr === 'gemini' ? t('settings.ocrShortGoogle') : t('settings.ocrShortDevice')} onClick={() => open('ocr')} />
         <Row icon={<Icon d="M5 4h14v16H5zM5 10h14M11 4v16" />} color="var(--in)" title={t('settings.export')} onClick={() => onGo('reports')} />
+        <Row icon={<Icon d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" />} color="#2F8FE0" title={t('settings.update')}
+          value={updating ? t('settings.updateChecking') : undefined} onClick={() => void checkUpdate()} />
       </Group>
 
       {message}
