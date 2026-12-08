@@ -484,12 +484,11 @@ export function Settings({ onGo }: { onGo: (r: Route) => void }) {
             <Toggle on={shared.photoBackup} label={t('settings.photoBackup')} disabled={pending || !email} onChange={(v) => void togglePhotos(v)} />
           </Item>
         )}
-        {reminderSupported() && (
-          <Item icon={<Icon d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20h4" />} color="#E0A72F"
-            title={t('settings.reminder')} sub={reminder ? t('settings.reminderOn') : t('settings.reminderOff')}>
-            <Toggle on={reminder} label={t('settings.reminder')} disabled={remBusy} onChange={(v) => void toggleReminder(v)} />
-          </Item>
-        )}
+        {/* Always shown: where push is missing (iPhone Safari tab), the hint says how to get it */}
+        <Item icon={<Icon d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20h4" />} color="#E0A72F" title={t('settings.reminder')}
+          sub={!reminderSupported() ? t('settings.reminderNeedsInstall') : reminder ? t('settings.reminderOn') : t('settings.reminderOff')}>
+          <Toggle on={reminder} label={t('settings.reminder')} disabled={remBusy || !reminderSupported()} onChange={(v) => void toggleReminder(v)} />
+        </Item>
         <Row icon={<Icon d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />} color="rgba(255,255,255,0.16)" title={t('settings.lock')} value={lockValue} onClick={() => open('lock')} />
         <Row icon={<Icon d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 12h8" />} color="#14A8A0" title={t('settings.billReading')}
           value={ocr === 'gemini' ? t('settings.ocrShortGoogle') : t('settings.ocrShortDevice')} onClick={() => open('ocr')} />

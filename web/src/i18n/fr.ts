@@ -400,6 +400,7 @@ export const fr: Partial<Record<keyof typeof en, string>> = {
   'settings.reminder': 'Rappel caisse',
   'settings.reminderOn': 'Chaque nuit à 00h01 sur ce téléphone',
   'settings.reminderOff': 'Désactivé',
+  'settings.reminderNeedsInstall': "iPhone : dans Safari, touchez Partager → Sur l'écran d'accueil, puis ouvrez l'app depuis l'icône.",
   'settings.reminderBlocked': "Les notifications sont bloquées. Autorisez-les pour l'application dans les réglages du téléphone.",
   'settings.reminderError': "Impossible de modifier le rappel. Vérifiez la connexion et réessayez.",
   'settings.photoOn': "Activé · copiées dans votre Google Drive",
